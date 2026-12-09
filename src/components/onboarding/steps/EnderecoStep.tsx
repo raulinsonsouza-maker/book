@@ -50,7 +50,6 @@ function buildFormattedAddress(fields: {
 }
 
 export function EnderecoStep({
-  address,
   complement,
   onSelectAddress,
   onComplementChange,
@@ -64,29 +63,20 @@ export function EnderecoStep({
   const [state, setState] = useState("");
   const [loadingCep, setLoadingCep] = useState(false);
   const [cepError, setCepError] = useState("");
-  const [showFields, setShowFields] = useState(Boolean(address));
+  const [showFields, setShowFields] = useState(false);
 
   const lastFetchedCep = useRef("");
   const numberInputRef = useRef<HTMLInputElement | null>(null);
-  const streetInputRef = useRef<HTMLInputElement | null>(null);
 
-  function syncAddress(next: {
-    cep?: string;
-    street?: string;
-    number?: string;
-    neighborhood?: string;
-    city?: string;
-    state?: string;
-  }) {
-    const merged = {
-      cep: next.cep ?? cep,
-      street: next.street ?? street,
-      number: next.number ?? number,
-      neighborhood: next.neighborhood ?? neighborhood,
-      city: next.city ?? city,
-      state: next.state ?? state,
-    };
-    const formatted = buildFormattedAddress(merged);
+  function syncAddress(nextNumber: string) {
+    const formatted = buildFormattedAddress({
+      cep,
+      street,
+      number: nextNumber,
+      neighborhood,
+      city,
+      state,
+    });
     onSelectAddress(formatted, null, null);
     onClearError();
   }
@@ -105,6 +95,7 @@ export function EnderecoStep({
         const data = (await res.json()) as CepResponse;
         if (cancelled) return;
         if (!res.ok || data.error) {
+          setShowFields(false);
           setCepError(data.error || "CEP não encontrado.");
           return;
         }
@@ -112,8 +103,9 @@ export function EnderecoStep({
         const nextNeighborhood = data.neighborhood || "";
         const nextCity = data.city || "";
         const nextState = data.state || "";
-        const nextCep = data.cep || formatCepMask(digits);
+        const nextCep = formatCepMask(data.cep || digits);
 
+        setCep(nextCep);
         setStreet(nextStreet);
         setNeighborhood(nextNeighborhood);
         setCity(nextCity);
@@ -132,12 +124,14 @@ export function EnderecoStep({
         onClearError();
 
         setTimeout(() => {
-          if (nextStreet) numberInputRef.current?.focus();
-          else streetInputRef.current?.focus();
+          numberInputRef.current?.focus();
         }, 50);
       })
       .catch(() => {
-        if (!cancelled) setCepError("Não foi possível consultar o CEP.");
+        if (!cancelled) {
+          setShowFields(false);
+          setCepError("Não foi possível consultar o CEP.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingCep(false);
@@ -147,6 +141,9 @@ export function EnderecoStep({
       cancelled = true;
     };
   }, [cep, number, onSelectAddress, onClearError]);
+
+  const readonlyClass =
+    "onboard-clean-input !bg-[#f7f6f3] !text-[#576272] cursor-not-allowed";
 
   return (
     <div className="space-y-5">
@@ -173,10 +170,11 @@ export function EnderecoStep({
               setCepError("");
               if (masked.replace(/\D/g, "").length < 8) {
                 lastFetchedCep.current = "";
+                setShowFields(false);
               }
               onClearError();
             }}
-            placeholder="Digite seu CEP (ex.: 05022-000)"
+            placeholder="00000-000"
             autoComplete="postal-code"
             autoFocus
           />
@@ -194,15 +192,11 @@ export function EnderecoStep({
         {showFields && (
           <div className="space-y-3 pt-1">
             <input
-              ref={streetInputRef}
-              className="onboard-clean-input"
+              className={readonlyClass}
               value={street}
-              onChange={(e) => {
-                setStreet(e.target.value);
-                syncAddress({ street: e.target.value });
-              }}
+              readOnly
+              tabIndex={-1}
               placeholder="Rua / Logradouro"
-              autoComplete="street-address"
             />
 
             <div className="grid grid-cols-[120px_1fr] gap-2.5">
@@ -212,7 +206,7 @@ export function EnderecoStep({
                 value={number}
                 onChange={(e) => {
                   setNumber(e.target.value);
-                  syncAddress({ number: e.target.value });
+                  syncAddress(e.target.value);
                 }}
                 placeholder="Número"
               />
@@ -228,34 +222,26 @@ export function EnderecoStep({
             </div>
 
             <input
-              className="onboard-clean-input"
+              className={readonlyClass}
               value={neighborhood}
-              onChange={(e) => {
-                setNeighborhood(e.target.value);
-                syncAddress({ neighborhood: e.target.value });
-              }}
+              readOnly
+              tabIndex={-1}
               placeholder="Bairro"
             />
 
             <div className="grid grid-cols-[1fr_84px] gap-2.5">
               <input
-                className="onboard-clean-input"
+                className={readonlyClass}
                 value={city}
-                onChange={(e) => {
-                  setCity(e.target.value);
-                  syncAddress({ city: e.target.value });
-                }}
+                readOnly
+                tabIndex={-1}
                 placeholder="Cidade"
               />
               <input
-                className="onboard-clean-input text-center uppercase"
-                maxLength={2}
+                className={`${readonlyClass} text-center uppercase`}
                 value={state}
-                onChange={(e) => {
-                  const uf = e.target.value.toUpperCase();
-                  setState(uf);
-                  syncAddress({ state: uf });
-                }}
+                readOnly
+                tabIndex={-1}
                 placeholder="UF"
               />
             </div>
