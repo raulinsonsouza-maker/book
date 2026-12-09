@@ -157,32 +157,42 @@ export function EnderecoStep({
       </div>
 
       <div className="space-y-3.5">
-        <div className="relative">
-          <input
-            type="text"
-            inputMode="numeric"
-            maxLength={9}
-            className="onboard-clean-input"
-            value={cep}
-            onChange={(e) => {
-              const masked = formatCepMask(e.target.value);
-              setCep(masked);
-              setCepError("");
-              if (masked.replace(/\D/g, "").length < 8) {
-                lastFetchedCep.current = "";
-                setShowFields(false);
-              }
-              onClearError();
-            }}
-            placeholder="00000-000"
-            autoComplete="postal-code"
-            autoFocus
-          />
-          {loadingCep && (
-            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#75808f]">
-              Buscando CEP…
-            </span>
-          )}
+        <div className="space-y-1.5">
+          <label
+            htmlFor="onboard-cep"
+            className="block text-xs font-semibold text-[#101820]"
+          >
+            CEP
+          </label>
+          <div className="relative">
+            <input
+              id="onboard-cep"
+              name="cep"
+              type="text"
+              inputMode="numeric"
+              maxLength={9}
+              className="onboard-clean-input"
+              value={cep}
+              onChange={(e) => {
+                const masked = formatCepMask(e.target.value);
+                setCep(masked);
+                setCepError("");
+                if (masked.replace(/\D/g, "").length < 8) {
+                  lastFetchedCep.current = "";
+                  setShowFields(false);
+                }
+                onClearError();
+              }}
+              placeholder="00000-000"
+              autoComplete="postal-code"
+              autoFocus
+            />
+            {loadingCep && (
+              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#75808f]">
+                Buscando CEP…
+              </span>
+            )}
+          </div>
         </div>
 
         {cepError && (
@@ -191,59 +201,101 @@ export function EnderecoStep({
 
         {showFields && (
           <div className="space-y-3 pt-1">
-            <input
-              className={readonlyClass}
-              value={street}
-              readOnly
-              tabIndex={-1}
-              placeholder="Rua / Logradouro"
-            />
-
-            <div className="grid grid-cols-[120px_1fr] gap-2.5">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-[#576272]">
+                Rua / Logradouro
+              </label>
               <input
-                ref={numberInputRef}
-                className="onboard-clean-input"
-                value={number}
-                onChange={(e) => {
-                  setNumber(e.target.value);
-                  syncAddress(e.target.value);
-                }}
-                placeholder="Número"
-              />
-              <input
-                className="onboard-clean-input"
-                value={complement}
-                onChange={(e) => {
-                  onComplementChange(e.target.value);
-                  onClearError();
-                }}
-                placeholder="Complemento (opcional)"
+                className={readonlyClass}
+                value={street}
+                readOnly
+                tabIndex={-1}
+                placeholder="Rua / Logradouro"
               />
             </div>
 
-            <input
-              className={readonlyClass}
-              value={neighborhood}
-              readOnly
-              tabIndex={-1}
-              placeholder="Bairro"
-            />
+            <div className="grid grid-cols-[120px_1fr] gap-2.5">
+              <div className="space-y-1">
+                <label
+                  htmlFor="onboard-address-number"
+                  className="block text-xs font-semibold text-[#101820]"
+                >
+                  Número
+                </label>
+                <input
+                  id="onboard-address-number"
+                  name="addressNumber"
+                  ref={numberInputRef}
+                  className="onboard-clean-input"
+                  value={number}
+                  onChange={(e) => {
+                    setNumber(e.target.value);
+                    syncAddress(e.target.value);
+                  }}
+                  placeholder="Ex.: 123"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="space-y-1">
+                <label
+                  htmlFor="onboard-address-complement"
+                  className="block text-xs font-semibold text-[#101820]"
+                >
+                  Complemento (opcional)
+                </label>
+                <input
+                  id="onboard-address-complement"
+                  name="addressComplement"
+                  className="onboard-clean-input"
+                  value={complement}
+                  onChange={(e) => {
+                    onComplementChange(e.target.value);
+                    onClearError();
+                  }}
+                  placeholder="Apto, sala ou bloco"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
 
-            <div className="grid grid-cols-[1fr_84px] gap-2.5">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-[#576272]">
+                Bairro
+              </label>
               <input
                 className={readonlyClass}
-                value={city}
+                value={neighborhood}
                 readOnly
                 tabIndex={-1}
-                placeholder="Cidade"
+                placeholder="Bairro"
               />
-              <input
-                className={`${readonlyClass} text-center uppercase`}
-                value={state}
-                readOnly
-                tabIndex={-1}
-                placeholder="UF"
-              />
+            </div>
+
+            <div className="grid grid-cols-[1fr_84px] gap-2.5">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-[#576272]">
+                  Cidade
+                </label>
+                <input
+                  className={readonlyClass}
+                  value={city}
+                  readOnly
+                  tabIndex={-1}
+                  placeholder="Cidade"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-[#576272]">
+                  UF
+                </label>
+                <input
+                  className={`${readonlyClass} text-center uppercase`}
+                  value={state}
+                  readOnly
+                  tabIndex={-1}
+                  placeholder="UF"
+                />
+              </div>
             </div>
           </div>
         )}
