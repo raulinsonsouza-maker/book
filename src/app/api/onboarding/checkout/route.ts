@@ -66,11 +66,33 @@ const schema = z.object({
     )
     .max(28)
     .optional(),
+  address: z.string().trim().max(240).optional(),
+  addressComplement: z.string().trim().max(120).optional(),
+  workplaceModes: z.array(z.enum(["establishment", "client_home"])).optional(),
+  clientVolume: z
+    .enum(["none", "up_to_5", "6_to_25", "25_plus"])
+    .nullable()
+    .optional(),
+  referralCode: z.string().trim().max(60).optional(),
 });
 
-function resolveDescription(description: string, businessName: string) {
+function resolveDescription(
+  description: string,
+  businessName: string,
+  address?: string,
+  addressComplement?: string,
+) {
   const trimmed = description.trim();
   if (trimmed.length >= 2) return trimmed.slice(0, DESCRIPTION_MAX);
+  const fullAddress = [address?.trim(), addressComplement?.trim()]
+    .filter(Boolean)
+    .join(" — ");
+  if (fullAddress) {
+    return `${businessName.trim() || "Agendamentos"} · ${fullAddress}`.slice(
+      0,
+      DESCRIPTION_MAX,
+    );
+  }
   return `Agendamentos em ${businessName.trim() || "seu negócio"}`.slice(
     0,
     DESCRIPTION_MAX,
@@ -88,7 +110,12 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
-    const description = resolveDescription(body.description || "", body.name);
+    const description = resolveDescription(
+      body.description || "",
+      body.name,
+      body.address,
+      body.addressComplement,
+    );
 
     if (body.businessMode === "SALON") {
       const entries = (body.professionals || [])

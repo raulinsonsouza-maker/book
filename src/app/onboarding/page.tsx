@@ -4,29 +4,30 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
+import { ClientesStep } from "@/components/onboarding/steps/ClientesStep";
 import { ContaStep } from "@/components/onboarding/steps/ContaStep";
-import { EmpresaStep } from "@/components/onboarding/steps/EmpresaStep";
-import { EquipeStep } from "@/components/onboarding/steps/EquipeStep";
+import { EnderecoStep } from "@/components/onboarding/steps/EnderecoStep";
 import { ExpedienteStep } from "@/components/onboarding/steps/ExpedienteStep";
+import { OndeTrabalhaStep } from "@/components/onboarding/steps/OndeTrabalhaStep";
 import { ProntoStep } from "@/components/onboarding/steps/ProntoStep";
 import { SegmentoStep } from "@/components/onboarding/steps/SegmentoStep";
 import { ServicosStep } from "@/components/onboarding/steps/ServicosStep";
+import { SobreVoceStep } from "@/components/onboarding/steps/SobreVoceStep";
 import {
   DEFAULT_COMMERCIAL_HOURS,
   ONBOARDING_DRAFT_KEY,
   visibleOnboardingSteps,
   type AvailabilityRuleDraft,
+  type ClientVolume,
   type OnboardingDraft,
   type OnboardingStepId,
-  type ProDraft,
   type ServiceDraft,
+  type WorkplaceMode,
 } from "@/components/onboarding/types";
 import { DESCRIPTION_MAX } from "@/lib/branding";
-import { PLATFORM_PLAN_SLUGS, type PlatformPlanSlug } from "@/lib/billing/plans-catalog";
-import { readLogoFile } from "@/lib/image-upload";
+import { PLATFORM_PLAN_SLUGS } from "@/lib/billing/plans-catalog";
 import {
   clearVerticalCookie,
-  defaultCopy,
   getVertical,
   getVerticalCookie,
   parseVerticalSlug,
@@ -42,7 +43,11 @@ import { toE164 } from "@/lib/whatsapp/phone";
 
 function servicesFromVertical(slug: VerticalSlug | null): ServiceDraft[] {
   const v = getVertical(slug);
-  if (!v) return [];
+  if (!v) {
+    return [
+      { title: "Atendimento padrão", durationMinutes: 50, priceMask: "40,00" },
+    ];
+  }
   return v.suggestedServices.map((s) => ({
     title: s.title,
     durationMinutes: s.durationMinutes,
@@ -54,17 +59,30 @@ function resolvePageDescription(
   description: string,
   vertical: VerticalSlug | null,
   businessName: string,
+  address: string,
+  complement: string,
 ) {
   const trimmed = description.trim();
   if (trimmed.length >= 2) return trimmed.slice(0, DESCRIPTION_MAX);
+  const fullAddress = [address.trim(), complement.trim()]
+    .filter(Boolean)
+    .join(" — ");
+  if (fullAddress) {
+    return `${businessName.trim() || "Agendamentos"} · ${fullAddress}`.slice(
+      0,
+      DESCRIPTION_MAX,
+    );
+  }
   const v = getVertical(vertical);
   if (v) {
     return v.descriptionPlaceholder
       .replace(/^Ex\.:\s*/i, "")
       .slice(0, DESCRIPTION_MAX);
   }
-  const name = businessName.trim() || "seu negócio";
-  return `Agendamentos em ${name}`.slice(0, DESCRIPTION_MAX);
+  return `Agendamentos em ${businessName.trim() || "seu negócio"}`.slice(
+    0,
+    DESCRIPTION_MAX,
+  );
 }
 
 function isLikelyEmail(value: string) {
@@ -73,24 +91,6 @@ function isLikelyEmail(value: string) {
 
 function isLikelyPhone(value: string) {
   return Boolean(toE164(value));
-}
-
-function professionalsFromDraft(draft: OnboardingDraft): ProDraft[] {
-  if (draft.professionals?.length) {
-    return draft.professionals.map((p) => ({
-      displayName: p.displayName || "",
-      email: p.email || "",
-      phone: p.phone || "",
-    }));
-  }
-  if (draft.proNames?.length) {
-    return draft.proNames.map((n) => ({
-      displayName: n,
-      email: "",
-      phone: "",
-    }));
-  }
-  return [{ displayName: "", email: "", phone: "" }];
 }
 
 function loadDraft(): OnboardingDraft | null {
@@ -131,570 +131,527 @@ function OnboardingWizard() {
 
   const [vertical, setVertical] = useState<VerticalSlug | null>(null);
   const [pickedVertical, setPickedVertical] = useState(false);
-  const servicesHydrated = useRef(false);
   const draftLoaded = useRef(false);
 
   const [name, setName] = useState("");
+  const [accountName, setAccountName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [referralCode, setReferralCode] = useState("");
+  const [workplaceModes, setWorkplaceModes] = useState<WorkplaceMode[]>([
+    "establishment",
+  ]);
+  const [address, setAddress] = useState("");
+  const [addressComplement, setAddressComplement] = useState("");
+  const [addressLat, setAddressLat] = useState<number | null>(null);
+  const [addressLng, setAddressLng] = useState<number | null>(null);
+  const [clientVolume, setClientVolume] = useState<ClientVolume | null>(null);
+
   const [description, setDescription] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [accentColor, setAccentColor] = useState("#0a0a0a");
-  const [businessMode, setBusinessMode] = useState<"SOLO" | "SALON">("SOLO");
-  const [professionals, setProfessionals] = useState<ProDraft[]>([
-    { displayName: "", email: "", phone: "" },
-  ]);
-  const [services, setServices] = useState<ServiceDraft[]>([]);
-  const [hours, setHours] = useState<AvailabilityRuleDraft[]>(DEFAULT_COMMERCIAL_HOURS);
-  const [planSlug, setPlanSlug] = useState<PlatformPlanSlug>(
-    PLATFORM_PLAN_SLUGS.semester,
+  const [services, setServices] = useState<ServiceDraft[]>(
+    servicesFromVertical(null),
   );
-  const [accountName, setAccountName] = useState("");
+  const [hours, setHours] = useState<AvailabilityRuleDraft[]>(
+    DEFAULT_COMMERCIAL_HOURS,
+  );
+
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
 
   const isLoggedInWithOrg = Boolean(
     sessionStatus === "authenticated" && session?.user?.organizationId,
   );
 
+  const includeEndereco = workplaceModes.includes("establishment");
   const needsSegmento = !pickedVertical && !isLoggedInWithOrg;
-  const stepOrder = useMemo(() => {
-    const mid: OnboardingStepId[] = ["empresa", "modo", "servicos", "expediente"];
-    if (isLoggedInWithOrg) {
-      return needsSegmento
-        ? (["segmento", ...mid, "pronto"] as OnboardingStepId[])
-        : ([...mid, "pronto"] as OnboardingStepId[]);
-    }
-    return needsSegmento
-      ? (["segmento", ...mid, "conta", "pronto"] as OnboardingStepId[])
-      : ([...mid, "conta", "pronto"] as OnboardingStepId[]);
-  }, [needsSegmento, isLoggedInWithOrg]);
 
-  const sidebarSteps = useMemo(() => {
-    let steps = visibleOnboardingSteps(needsSegmento);
-    if (isLoggedInWithOrg) {
-      steps = steps.filter((s) => s.id !== "conta");
-    }
-    return steps;
-  }, [needsSegmento, isLoggedInWithOrg]);
+  const visibleSteps = useMemo(() => {
+    return visibleOnboardingSteps(
+      needsSegmento,
+      includeEndereco,
+      !isLoggedInWithOrg,
+    );
+  }, [needsSegmento, includeEndereco, isLoggedInWithOrg]);
+
+  const stepOrder = useMemo(
+    () => visibleSteps.map((s) => s.id),
+    [visibleSteps],
+  );
 
   useEffect(() => {
-    const brand = parseProductBrand(searchParams.get("brand"));
-    if (brand) setProductBrandCookie(brand);
+    const brandParam = parseProductBrand(searchParams.get("brand"));
+    if (brandParam) setProductBrandCookie(brandParam);
+  }, [searchParams]);
 
-    const tipo =
-      parseVerticalSlug(searchParams.get("tipo")) || getVerticalCookie();
-    if (tipo) {
-      setVertical(tipo);
+  useEffect(() => {
+    if (sessionStatus === "loading") return;
+
+    const queryVertical = parseVerticalSlug(searchParams.get("vertical"));
+    const cookieVertical = getVerticalCookie();
+    const draft = !draftLoaded.current ? loadDraft() : null;
+    draftLoaded.current = true;
+
+    const initialVertical =
+      queryVertical ||
+      parseVerticalSlug(draft?.vertical) ||
+      cookieVertical ||
+      null;
+
+    if (queryVertical) {
+      setVerticalCookie(queryVertical);
+      setVertical(queryVertical);
       setPickedVertical(true);
-      setVerticalCookie(tipo);
-      setStep((s) => (s === "segmento" ? "empresa" : s));
+    } else if (initialVertical) {
+      setVertical(initialVertical);
     }
 
-    const draft = loadDraft();
-    if (draft && !draftLoaded.current) {
-      draftLoaded.current = true;
-      if (draft.vertical) {
-        const v = parseVerticalSlug(draft.vertical);
-        if (v) {
-          setVertical(v);
-          setPickedVertical(true);
-        }
+    if (draft && !isLoggedInWithOrg) {
+      if (draft.name) setName(draft.name);
+      if (draft.accountName) setAccountName(draft.accountName);
+      if (draft.phone) setPhone(draft.phone);
+      if (draft.referralCode) setReferralCode(draft.referralCode);
+      if (draft.workplaceModes?.length) setWorkplaceModes(draft.workplaceModes);
+      if (draft.address) setAddress(draft.address);
+      if (draft.addressComplement) setAddressComplement(draft.addressComplement);
+      if (typeof draft.addressLat === "number") setAddressLat(draft.addressLat);
+      if (typeof draft.addressLng === "number") setAddressLng(draft.addressLng);
+      if (draft.clientVolume) setClientVolume(draft.clientVolume);
+      if (draft.description) setDescription(draft.description);
+      if (draft.logoUrl) setLogoUrl(draft.logoUrl);
+      if (draft.accentColor) setAccentColor(draft.accentColor);
+      if (draft.services?.length) setServices(draft.services);
+      else setServices(servicesFromVertical(initialVertical));
+      if (draft.hours?.length) setHours(draft.hours);
+      if (draft.step && draft.step !== "pronto") {
+        setStep(draft.step);
+      } else if (queryVertical) {
+        setStep("sobre");
       }
-      setName(draft.name || "");
-      setDescription(draft.description || "");
-      setLogoUrl(draft.logoUrl || "");
-      setAccentColor(draft.accentColor || "#0a0a0a");
-      setBusinessMode(draft.businessMode || "SOLO");
-      setProfessionals(professionalsFromDraft(draft));
-      setServices(draft.services || []);
-      setHours(draft.hours?.length ? draft.hours : DEFAULT_COMMERCIAL_HOURS);
-      if (draft.planSlug === PLATFORM_PLAN_SLUGS.monthly || draft.planSlug === PLATFORM_PLAN_SLUGS.semester) {
-        setPlanSlug(draft.planSlug);
-      }
-      if (draft.step && draft.step !== "pronto") setStep(draft.step);
-      if (draft.services?.length) servicesHydrated.current = true;
+      setLoading(false);
+      return;
     }
 
-    if (sessionStatus === "authenticated" && session?.user?.organizationId) {
+    if (isLoggedInWithOrg) {
       fetch("/api/onboarding")
         .then((r) => r.json())
         .then((data) => {
-          if (data.completed) {
+          if (data.onboardingCompleted) {
             router.replace("/app");
             return;
           }
           if (data.name) setName(data.name);
           if (data.description) setDescription(data.description);
-          setLoading(false);
+          if (data.logoUrl) setLogoUrl(data.logoUrl);
+          if (data.accentColor) setAccentColor(data.accentColor);
+          if (data.publicPath) setPublicPath(data.publicPath);
+          if (Array.isArray(data.services) && data.services.length > 0) {
+            setServices(
+              data.services.map(
+                (s: {
+                  title: string;
+                  durationMinutes: number;
+                  priceCents: number;
+                }) => ({
+                  title: s.title,
+                  durationMinutes: s.durationMinutes,
+                  priceMask: centsToBRLMask(s.priceCents),
+                }),
+              ),
+            );
+          } else {
+            setServices(servicesFromVertical(initialVertical));
+          }
+          setStep("sobre");
         })
-        .catch(() => setLoading(false));
-    } else if (sessionStatus !== "loading") {
-      setLoading(false);
+        .catch(() => setStep("sobre"))
+        .finally(() => setLoading(false));
+      return;
     }
-  }, [searchParams, sessionStatus, session, router]);
+
+    setServices(servicesFromVertical(initialVertical));
+    setStep(queryVertical ? "sobre" : "segmento");
+    setLoading(false);
+  }, [sessionStatus, isLoggedInWithOrg, searchParams, router]);
 
   useEffect(() => {
-    if (loading || servicesHydrated.current) return;
-    if (!vertical) return;
-    setServices(servicesFromVertical(vertical));
-    servicesHydrated.current = true;
-  }, [loading, vertical]);
-
-  useEffect(() => {
-    if (loading) return;
+    if (loading || isLoggedInWithOrg || step === "pronto") return;
     saveDraft({
       vertical,
       name,
+      accountName,
+      phone,
+      referralCode,
+      workplaceModes,
+      address,
+      addressComplement,
+      addressLat,
+      addressLng,
+      clientVolume,
       description,
       logoUrl,
       accentColor,
-      businessMode,
-      professionals,
+      businessMode: "SOLO",
       services,
       hours,
-      planSlug,
+      planSlug: PLATFORM_PLAN_SLUGS.semester,
       step,
     });
   }, [
     loading,
+    isLoggedInWithOrg,
+    step,
     vertical,
     name,
+    accountName,
+    phone,
+    referralCode,
+    workplaceModes,
+    address,
+    addressComplement,
+    addressLat,
+    addressLng,
+    clientVolume,
     description,
     logoUrl,
     accentColor,
-    businessMode,
-    professionals,
     services,
     hours,
-    planSlug,
-    step,
   ]);
 
-  const verticalConfig = getVertical(vertical);
-  const copy = verticalConfig
-    ? {
-        nameQuestion: verticalConfig.nameQuestion,
-        namePlaceholder: verticalConfig.namePlaceholder,
-        descriptionPlaceholder: verticalConfig.descriptionPlaceholder,
-        servicesLead: verticalConfig.servicesLead,
-      }
-    : defaultCopy();
-
-  function onLogoFile(file: File | null) {
-    setError("");
-    readLogoFile(file, setLogoUrl, setError);
-  }
-
-  function applyVertical(slug: VerticalSlug) {
+  function handleSelectSegmento(slug: VerticalSlug | null) {
     setVertical(slug);
-    setPickedVertical(true);
-    setVerticalCookie(slug);
+    if (slug) setVerticalCookie(slug);
+    else clearVerticalCookie();
     setServices(servicesFromVertical(slug));
-    servicesHydrated.current = true;
     setError("");
-    setStep("empresa");
+    setStep("sobre");
   }
 
-  function validProfessionalsPayload() {
-    return professionals
-      .map((p) => ({
-        displayName: p.displayName.trim().slice(0, 80),
-        email: p.email.trim().toLowerCase(),
-        phone: toE164(p.phone) || "",
-      }))
-      .filter(
-        (p) =>
-          p.displayName.length >= 2 &&
-          isLikelyEmail(p.email) &&
-          Boolean(p.phone),
-      );
-  }
-
-  function validateStep(id: OnboardingStepId): string | null {
-    if (id === "segmento") {
-      if (!vertical) return "Escolha o segmento do seu negócio";
-      return null;
-    }
-    if (id === "empresa") {
-      if (name.trim().length < 2) return "Informe o nome da empresa (mín. 2 caracteres)";
-      if (description.trim().length > DESCRIPTION_MAX) {
-        return `A descrição pode ter no máximo ${DESCRIPTION_MAX} caracteres`;
-      }
-      return null;
-    }
-    if (id === "modo") {
-      if (businessMode === "SALON") {
-        const filled = professionals.filter(
-          (p) =>
-            p.displayName.trim().length >= 2 ||
-            p.email.trim().length > 0 ||
-            p.phone.trim().length > 0,
-        );
-        if (!filled.length) {
-          return "Informe pelo menos um profissional com nome, e-mail e WhatsApp";
-        }
-        for (const p of filled) {
-          if (p.displayName.trim().length < 2) {
-            return "Informe o nome de cada profissional (mín. 2 caracteres)";
-          }
-          if (!isLikelyEmail(p.email)) {
-            return "Informe um e-mail válido para cada profissional";
-          }
-          if (!isLikelyPhone(p.phone)) {
-            return "Informe um WhatsApp válido com DDD (ex.: 11 99999-9999)";
-          }
-        }
-        const emails = filled.map((p) => p.email.trim().toLowerCase());
-        if (new Set(emails).size !== emails.length) {
-          return "Os e-mails dos profissionais precisam ser diferentes";
-        }
-        const phones = filled
-          .map((p) => toE164(p.phone))
-          .filter(Boolean) as string[];
-        if (new Set(phones).size !== phones.length) {
-          return "Os WhatsApp dos profissionais precisam ser diferentes";
-        }
-      }
-      return null;
-    }
-    if (id === "servicos") {
-      const filled = services.filter((s) => s.title.trim().length > 0);
-      if (!filled.length) return "Adicione pelo menos um serviço";
-      return null;
-    }
-    if (id === "expediente") {
-      if (!hours.length) return "Selecione ao menos um dia de atendimento";
-      return null;
-    }
-    if (id === "conta") {
-      if (accountName.trim().length < 2) return "Informe seu nome";
-      if (!email.includes("@")) return "Informe um e-mail válido";
-      if (!isLikelyPhone(phone)) {
-        return "Informe um WhatsApp válido com DDD (ex.: 11 99999-9999)";
-      }
-      if (password.length < 6) return "Senha com mínimo de 6 caracteres";
-      if (businessMode === "SALON") {
-        const owner = email.trim().toLowerCase();
-        const clash = validProfessionalsPayload().some((p) => p.email === owner);
-        if (clash) {
-          return "O e-mail da sua conta não pode ser o mesmo de um profissional";
-        }
-        const ownerPhone = toE164(phone);
-        if (
-          ownerPhone &&
-          validProfessionalsPayload().some((p) => p.phone === ownerPhone)
-        ) {
-          return "O WhatsApp da sua conta não pode ser o mesmo de um profissional";
-        }
-      }
-      return null;
-    }
-    return null;
-  }
-
-  function goBack() {
+  function goPrev() {
     setError("");
     const idx = stepOrder.indexOf(step);
-    if (idx > 0) setStep(stepOrder[idx - 1]!);
+    if (idx > 0) {
+      setStep(stepOrder[idx - 1]);
+    }
+  }
+
+  function validateStep(current: OnboardingStepId): boolean {
+    if (current === "sobre") {
+      if (name.trim().length < 2) {
+        setError("Informe o nome da sua empresa.");
+        return false;
+      }
+      if (accountName.trim().length < 2) {
+        setError("Informe seu nome e sobrenome.");
+        return false;
+      }
+      if (!isLikelyPhone(phone)) {
+        setError("Informe um número de telefone válido com DDD.");
+        return false;
+      }
+    }
+    if (current === "local") {
+      if (workplaceModes.length === 0) {
+        setError("Selecione ao menos uma opção de onde você trabalha.");
+        return false;
+      }
+    }
+    if (current === "endereco") {
+      if (address.trim().length < 4) {
+        setError("Informe o endereço da sua empresa.");
+        return false;
+      }
+    }
+    if (current === "clientes") {
+      if (!clientVolume) {
+        setError("Selecione uma opção para continuar.");
+        return false;
+      }
+    }
+    if (current === "servicos") {
+      const valid = services.filter((s) => s.title.trim().length >= 2);
+      if (valid.length < 1) {
+        setError("Adicione pelo menos um serviço com nome.");
+        return false;
+      }
+    }
+    if (current === "conta") {
+      if (!isLikelyEmail(email)) {
+        setError("Informe um e-mail válido.");
+        return false;
+      }
+      if (password.length < 6) {
+        setError("A senha precisa ter pelo menos 6 caracteres.");
+        return false;
+      }
+    }
+    return true;
   }
 
   function goNext() {
-    const msg = validateStep(step);
-    if (msg) {
-      setError(msg);
-      return;
-    }
     setError("");
-    if (step === "conta") {
-      void finishCheckout();
-      return;
-    }
+    if (!validateStep(step)) return;
     const idx = stepOrder.indexOf(step);
     if (idx >= 0 && idx < stepOrder.length - 1) {
-      const next = stepOrder[idx + 1]!;
-      if (next === "pronto" && isLoggedInWithOrg) {
-        void finishLoggedIn();
-        return;
-      }
-      setStep(next);
+      setStep(stepOrder[idx + 1]);
     }
   }
 
   async function finishLoggedIn() {
-    const bad = (["empresa", "modo", "servicos", "expediente"] as OnboardingStepId[])
-      .map((id) => ({ id, msg: validateStep(id) }))
-      .find((x) => x.msg);
-    if (bad) {
-      setStep(bad.id);
-      setError(bad.msg || "Revise os dados");
-      return;
-    }
-
-    const validServices = services
-      .filter((s) => s.title.trim().length >= 2)
-      .map((s) => ({
-        title: s.title.trim().slice(0, 80),
-        durationMinutes: Math.min(480, Math.max(5, Number(s.durationMinutes) || 30)),
-        priceCents: parseBRLMaskToCents(s.priceMask) || 0,
-      }));
-    const validPros =
-      businessMode === "SALON" ? validProfessionalsPayload() : [];
-
-    setSaving(true);
-    setError("");
-    const res = await fetch("/api/onboarding", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: name.trim(),
-        description: resolvePageDescription(description, vertical, name),
-        logoUrl: logoUrl || null,
-        accentColor,
-        businessMode,
-        professionals: validPros,
-        services: validServices,
-        availabilityRules: hours,
-        applyBusinessHours: true,
-      }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setSaving(false);
-    if (!res.ok) {
-      setError(data.error || "Não foi possível salvar");
-      return;
-    }
-    clearDraft();
-    clearVerticalCookie();
-    await update();
-    window.location.assign("/app");
-  }
-
-  async function finishCheckout() {
-    const bad = (["empresa", "modo", "servicos", "expediente", "conta"] as OnboardingStepId[])
-      .map((id) => ({ id, msg: validateStep(id) }))
-      .find((x) => x.msg);
-    if (bad) {
-      setStep(bad.id);
-      setError(bad.msg || "Revise os dados");
-      return;
-    }
-
-    const validServices = services
-      .filter((s) => s.title.trim().length >= 2)
-      .map((s) => ({
-        title: s.title.trim().slice(0, 80),
-        durationMinutes: Math.min(480, Math.max(5, Number(s.durationMinutes) || 30)),
-        priceCents: parseBRLMaskToCents(s.priceMask) || 0,
-      }));
-    const validPros =
-      businessMode === "SALON" ? validProfessionalsPayload() : [];
-
+    if (!validateStep("servicos")) return;
     setSaving(true);
     setError("");
     try {
+      const cleanedServices = services
+        .filter((s) => s.title.trim().length >= 2)
+        .map((s) => ({
+          title: s.title.trim(),
+          durationMinutes: s.durationMinutes,
+          priceCents: parseBRLMaskToCents(s.priceMask),
+        }));
+
+      const res = await fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: resolvePageDescription(
+            description,
+            vertical,
+            name,
+            address,
+            addressComplement,
+          ),
+          logoUrl: logoUrl || null,
+          accentColor,
+          businessMode: "SOLO",
+          services: cleanedServices,
+          availabilityRules: hours,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Não foi possível salvar.");
+        return;
+      }
+      clearDraft();
+      setPublicPath(data.publicPath || publicPath);
+      await update?.();
+      setStep("pronto");
+    } catch {
+      setError("Erro de conexão. Tente novamente.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function finishCheckout() {
+    setError("");
+    if (!validateStep("conta")) return;
+    setSaving(true);
+    try {
+      const cleanedServices = services
+        .filter((s) => s.title.trim().length >= 2)
+        .map((s) => ({
+          title: s.title.trim(),
+          durationMinutes: s.durationMinutes,
+          priceCents: parseBRLMaskToCents(s.priceMask),
+        }));
+
       const res = await fetch("/api/onboarding/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           accountName: accountName.trim(),
-          email: email.trim(),
-          phone: toE164(phone) || phone.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim(),
           password,
-          planSlug,
+          planSlug: PLATFORM_PLAN_SLUGS.semester,
           name: name.trim(),
-          description: resolvePageDescription(description, vertical, name),
+          description: resolvePageDescription(
+            description,
+            vertical,
+            name,
+            address,
+            addressComplement,
+          ),
           logoUrl: logoUrl || null,
           accentColor,
-          businessMode,
-          professionals: validPros,
-          services: validServices,
+          businessMode: "SOLO",
+          services: cleanedServices,
           availabilityRules: hours,
+          address: includeEndereco ? address.trim() : "",
+          addressComplement: includeEndereco ? addressComplement.trim() : "",
+          workplaceModes,
+          clientVolume,
+          referralCode: referralCode.trim(),
         }),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = await res.json();
       if (!res.ok) {
-        setSaving(false);
-        setError(data.error || "Não foi possível criar a conta");
+        setError(data.error || "Não foi possível concluir seu cadastro.");
         return;
       }
 
-      const sign = await signIn("credentials", {
-        email: email.trim(),
+      clearDraft();
+      await signIn("credentials", {
+        email: email.trim().toLowerCase(),
         password,
         redirect: false,
       });
-      if (sign?.error) {
-        setSaving(false);
-        setError("Conta criada, mas o login falhou. Entre em /login.");
-        return;
-      }
 
-      await update();
-      clearDraft();
-      clearVerticalCookie();
-
-      window.location.assign(data.redirectTo || "/app");
+      window.location.href = data.redirectTo || "/app";
     } catch {
+      setError("Erro de conexão. Tente novamente.");
+    } finally {
       setSaving(false);
-      setError("Erro de rede ao criar a conta");
     }
   }
 
-  if (loading || sessionStatus === "loading") {
+  if (loading) {
     return (
-      <div className="onboard-shell flex items-center justify-center px-4">
-        <p className="text-sm text-[var(--lp-steel)]">Preparando…</p>
+      <div className="onboard-page flex items-center justify-center">
+        <span className="text-sm text-[#75808f]">Carregando…</span>
       </div>
     );
   }
 
-  const showBack = step !== stepOrder[0] && step !== "pronto";
-  const primaryLabel = saving
-    ? "Criando sua conta…"
-    : step === "conta"
-      ? "Começar meus 7 dias grátis"
-      : step === "servicos"
-        ? "Salvar"
-        : "Continuar";
-
-  const skipLabel =
-    step === "expediente"
-      ? "Usar horário comercial padrão"
-      : step === "modo"
-        ? "Continuar sozinho"
-        : step === "servicos"
-          ? undefined
-          : step === "segmento" || step === "empresa"
-            ? undefined
-            : undefined;
-
-  function onSkip() {
-    if (step === "expediente") {
-      setHours(DEFAULT_COMMERCIAL_HOURS);
-      setError("");
-      setStep("conta");
-      return;
-    }
-    if (step === "modo") {
-      setBusinessMode("SOLO");
-      setError("");
-      setStep("servicos");
-    }
-  }
+  const currentIndex = Math.max(0, stepOrder.indexOf(step));
+  const canGoBack = currentIndex > 0 && step !== "pronto";
+  const firstName = accountName.trim().split(/\s+/)[0] || "";
+  const isFinalStep =
+    step === "conta" || (isLoggedInWithOrg && step === "servicos");
+  const continueDisabled =
+    saving ||
+    (step === "clientes" && !clientVolume) ||
+    (step === "local" && workplaceModes.length === 0);
 
   return (
     <OnboardingShell
       step={step}
-      steps={sidebarSteps}
-      sidebarTitle={
-        step === "conta" || step === "pronto"
-          ? "Pronto!"
-          : "Poucos passos para transformar seu negócio"
-      }
-      showBack={showBack}
-      onBack={goBack}
-      skipLabel={skipLabel}
-      onSkip={onSkip}
-      skipDisabled={saving}
+      steps={visibleSteps}
+      showBack={canGoBack}
+      onBack={canGoBack ? goPrev : undefined}
     >
-      <div className="onboard-panel space-y-5">
-        {step === "segmento" && (
-          <SegmentoStep vertical={vertical} onSelect={applyVertical} />
-        )}
+      {step === "segmento" && (
+        <SegmentoStep vertical={vertical} onSelect={handleSelectSegmento} />
+      )}
 
-        {step === "empresa" && (
-          <EmpresaStep
-            name={name}
-            description={description}
-            logoUrl={logoUrl}
-            accentColor={accentColor}
-            nameQuestion={copy.nameQuestion}
-            namePlaceholder={copy.namePlaceholder}
-            descriptionPlaceholder={copy.descriptionPlaceholder}
-            showVerticalPicker={false}
-            vertical={vertical}
-            onVerticalChange={applyVertical}
-            onNameChange={setName}
-            onDescriptionChange={setDescription}
-            onAccentChange={setAccentColor}
-            onLogoFile={onLogoFile}
-            onClearLogo={() => setLogoUrl("")}
-            onClearError={() => setError("")}
-          />
-        )}
+      {step === "sobre" && (
+        <SobreVoceStep
+          businessName={name}
+          accountName={accountName}
+          phone={phone}
+          referralCode={referralCode}
+          onBusinessNameChange={setName}
+          onAccountNameChange={setAccountName}
+          onPhoneChange={setPhone}
+          onReferralCodeChange={setReferralCode}
+          onClearError={() => setError("")}
+        />
+      )}
 
-        {step === "modo" && (
-          <EquipeStep
-            businessMode={businessMode}
-            professionals={professionals}
-            onModeChange={setBusinessMode}
-            onProfessionalsChange={setProfessionals}
-            onClearError={() => setError("")}
-          />
-        )}
+      {step === "local" && (
+        <OndeTrabalhaStep
+          firstName={firstName}
+          modes={workplaceModes}
+          onChange={setWorkplaceModes}
+          onClearError={() => setError("")}
+        />
+      )}
 
-        {step === "servicos" && (
-          <ServicosStep
-            services={services}
-            servicesLead={copy.servicesLead}
-            onChange={setServices}
-            onClearError={() => setError("")}
-          />
-        )}
+      {step === "endereco" && (
+        <EnderecoStep
+          address={address}
+          complement={addressComplement}
+          lat={addressLat}
+          lng={addressLng}
+          onSelectAddress={(addr, latVal, lngVal) => {
+            setAddress(addr);
+            setAddressLat(latVal);
+            setAddressLng(lngVal);
+          }}
+          onComplementChange={setAddressComplement}
+          onClearError={() => setError("")}
+        />
+      )}
 
-        {step === "expediente" && (
-          <ExpedienteStep rules={hours} onChange={setHours} />
-        )}
+      {step === "clientes" && (
+        <ClientesStep
+          value={clientVolume}
+          onChange={setClientVolume}
+          onClearError={() => setError("")}
+        />
+      )}
 
-        {step === "conta" && (
-          <ContaStep
-            accountName={accountName}
-            email={email}
-            phone={phone}
-            password={password}
-            planSlug={planSlug}
-            onAccountNameChange={setAccountName}
-            onEmailChange={setEmail}
-            onPhoneChange={setPhone}
-            onPasswordChange={setPassword}
-            onPlanChange={setPlanSlug}
-            onClearError={() => setError("")}
-          />
-        )}
+      {step === "expediente" && (
+        <ExpedienteStep hours={hours} onChange={setHours} />
+      )}
 
-        {step === "pronto" && (
-          <ProntoStep
-            publicPath={publicPath}
-            serviceCount={services.filter((s) => s.title.trim()).length}
-            businessMode={businessMode}
-            proCount={professionals.filter((p) => p.displayName.trim()).length}
-            mpConnected={false}
-            asaasConnected={false}
-          />
-        )}
+      {step === "servicos" && (
+        <ServicosStep
+          services={services}
+          onChange={setServices}
+          onClearError={() => setError("")}
+        />
+      )}
 
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-danger"
-          >
-            {error}
-          </p>
-        )}
+      {step === "conta" && (
+        <ContaStep
+          accountName={accountName}
+          email={email}
+          password={password}
+          onEmailChange={setEmail}
+          onPasswordChange={setPassword}
+          onClearError={() => setError("")}
+        />
+      )}
 
-        {step !== "pronto" && step !== "segmento" && (
-          <div className="pt-2">
+      {step === "pronto" && (
+        <ProntoStep
+          publicPath={publicPath}
+          serviceCount={services.length}
+          businessMode="SOLO"
+          proCount={1}
+          mpConnected={false}
+          asaasConnected={false}
+        />
+      )}
+
+      {error && (
+        <p className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-center text-xs font-medium text-red-700">
+          {error}
+        </p>
+      )}
+
+      {step !== "segmento" && step !== "pronto" && (
+        <div className="mt-7">
+          {isFinalStep ? (
             <button
               type="button"
-              className="btn-primary w-full py-3"
               disabled={saving}
-              onClick={() => goNext()}
+              onClick={isLoggedInWithOrg ? finishLoggedIn : finishCheckout}
+              className="onboard-cta-yellow w-full"
             >
-              {primaryLabel}
+              {saving
+                ? "Preparando sua conta…"
+                : isLoggedInWithOrg
+                  ? "Concluir configuração"
+                  : "Começar meus 7 dias grátis"}
             </button>
-          </div>
-        )}
-      </div>
+          ) : (
+            <button
+              type="button"
+              disabled={continueDisabled}
+              onClick={goNext}
+              className="onboard-cta-dark w-full"
+            >
+              CONTINUAR
+            </button>
+          )}
+        </div>
+      )}
     </OnboardingShell>
   );
 }
@@ -703,8 +660,8 @@ export default function OnboardingPage() {
   return (
     <Suspense
       fallback={
-        <div className="onboard-shell flex items-center justify-center px-4">
-          <p className="text-sm text-[var(--lp-steel)]">Preparando…</p>
+        <div className="onboard-page flex items-center justify-center">
+          <span className="text-sm text-[#75808f]">Carregando…</span>
         </div>
       }
     >

@@ -9681,3 +9681,190 @@ html[data-product-brand="temark"] .checkout-shell .btn-primary:hover {
     break-after: avoid;
   }
 }
+
+/* Onboarding 7 passos Temark */
+.onboard-clean-input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #d8dce2;
+  background: #ffffff;
+  padding: 0.82rem 0.95rem;
+  font-size: 0.93rem;
+  color: #101820;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.onboard-clean-input::placeholder {
+  color: #8d96a3;
+}
+
+.onboard-clean-input:focus {
+  border-color: #101820;
+  box-shadow: 0 0 0 3px rgb(16 24 32 / 0.08);
+}
+
+.onboard-ddi-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid #d8dce2;
+  background: #ffffff;
+  padding: 0.82rem 0.65rem;
+}
+
+.onboard-ddi-label {
+  position: absolute;
+  top: -8px;
+  left: 10px;
+  background: #ffffff;
+  padding: 0 4px;
+  font-size: 0.68rem;
+  color: #8d96a3;
+}
+
+.onboard-underline-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #e2e5ea;
+  background: transparent;
+  padding: 0.55rem 0.1rem;
+  font-size: 0.88rem;
+  color: #101820;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.onboard-underline-input::placeholder {
+  color: #8d96a3;
+}
+
+.onboard-underline-input:focus {
+  border-bottom-color: #101820;
+}
+
+.onboard-check-box {
+  display: inline-flex;
+  height: 22px;
+  width: 22px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: 2px solid #c5cbd4;
+  background: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #101820;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.onboard-check-box.is-checked {
+  border-color: #ffbf19;
+  background: #ffbf19;
+  color: #101820;
+}
+
+.onboard-radio-circle {
+  position: relative;
+  display: inline-flex;
+  height: 22px;
+  width: 22px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #c5cbd4;
+  background: #ffffff;
+  transition: border-color 0.15s ease;
+}
+
+.onboard-radio-circle.is-checked {
+  border-color: #101820;
+}
+
+.onboard-radio-circle.is-checked::after {
+  content: "";
+  height: 10px;
+  width: 10px;
+  border-radius: 9999px;
+  background: #ffbf19;
+}
+
+.onboard-toggle {
+  position: relative;
+  display: inline-flex;
+  height: 24px;
+  width: 42px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 9999px;
+  background: #d5dae1;
+  padding: 2px;
+  transition: background-color 0.18s ease;
+}
+
+.onboard-toggle.is-on {
+  background: #ffbf19;
+}
+
+.onboard-toggle-thumb {
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(16 24 32 / 0.25);
+  transition: transform 0.18s ease;
+}
+
+.onboard-toggle.is-on .onboard-toggle-thumb {
+  transform: translateX(18px);
+}
+
+.onboard-cta-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #101820;
+  padding: 0.9rem 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.onboard-cta-dark:hover:not(:disabled) {
+  background: #1f2b38;
+}
+
+.onboard-cta-dark:disabled {
+  background: #c5cbd4;
+  cursor: not-allowed;
+}
+
+.onboard-cta-yellow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #ffbf19;
+  padding: 0.95rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #101820;
+  transition: filter 0.16s ease, opacity 0.16s ease;
+}
+
+.onboard-cta-yellow:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.onboard-cta-yellow:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
