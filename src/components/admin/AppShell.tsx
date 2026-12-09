@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SignOutButton } from "@/components/admin/SignOutButton";
 import { TrialBanner } from "@/components/billing/TrialBanner";
+import { WhatsAppFloatButton } from "@/components/WhatsAppFloatButton";
 import { SidebarAccountMenu } from "@/components/admin/SidebarAccountMenu";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import { getProductBrand, type ProductBrandId } from "@/lib/product-brand";
@@ -667,6 +668,7 @@ export function AppShell({
         </main>
       </div>
     </div>
+    <WhatsAppFloatButton />
     </ConfirmProvider>
   );
 }
