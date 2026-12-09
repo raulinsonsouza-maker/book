@@ -107,15 +107,17 @@ export function EnderecoStep({
 
         setCep(nextCep);
         setStreet(nextStreet);
+        setNumber("");
         setNeighborhood(nextNeighborhood);
         setCity(nextCity);
         setState(nextState);
+        onComplementChange("");
         setShowFields(true);
 
         const formatted = buildFormattedAddress({
           cep: nextCep,
           street: nextStreet,
-          number,
+          number: "",
           neighborhood: nextNeighborhood,
           city: nextCity,
           state: nextState,
