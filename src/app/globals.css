@@ -5927,6 +5927,230 @@ html[data-product-brand="temark"] .checkout-shell .btn-primary:hover {
   box-shadow: 0 0 0 3px rgba(255, 191, 25, 0.28);
 }
 
+/* ── Centered card onboarding (Temark / Book) ── */
+.onboard-card-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 1.5rem 1rem 3rem;
+  background: #f3f4f6;
+  color: #101820;
+}
+
+.onboard-card-shell[data-brand="temark"] {
+  --lp-ink: #101820;
+  --lp-mist: #fbf9f5;
+  --lp-steel: #6b7280;
+  --lp-accent: #e9a900;
+  --lp-accent-soft: #ffe7b2;
+  --lp-lime: #ffbf19;
+  --foreground: #101820;
+  --border: #eeece8;
+  --muted: #75808f;
+  --muted-bg: #f5f2ed;
+  background: #f5f2eb;
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.onboard-card-brand {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onboard-card-wordmark img {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+.onboard-card-frame {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border: 1px solid rgba(16, 24, 32, 0.08);
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 36px rgba(16, 24, 32, 0.06);
+  overflow: hidden;
+}
+
+.onboard-card-header {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #eeece8;
+}
+
+.onboard-card-header-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.onboard-card-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: #101820;
+  transition: background 0.15s ease;
+}
+
+.onboard-card-back:hover {
+  background: #f5f2ed;
+}
+
+.onboard-progress-track {
+  width: 100%;
+  max-width: 180px;
+  height: 6px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.onboard-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #101820;
+  transition: width 0.25s ease;
+}
+
+.onboard-card-shell[data-brand="temark"] .onboard-progress-fill {
+  background: #ffbf19;
+}
+
+.onboard-card-body {
+  padding: 1.75rem 1.5rem 2rem;
+}
+
+.onboard-card-shell[data-brand="temark"] .onboard-title {
+  font-family: var(--font-outfit), var(--font-dm-sans), sans-serif;
+  color: #101820;
+}
+
+.onboard-card-shell[data-brand="temark"] .onboard-panel .btn-primary {
+  background: #ffbf19;
+  color: #101820;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.onboard-card-shell[data-brand="temark"] .onboard-panel .btn-primary:hover {
+  background: #ffd15c;
+  color: #101820;
+}
+
+.onboard-card-shell[data-brand="temark"] .onboard-panel input:focus,
+.onboard-card-shell[data-brand="temark"] .onboard-panel select:focus,
+.onboard-card-shell[data-brand="temark"] .onboard-panel textarea:focus {
+  border-color: #ffbf19;
+  box-shadow: 0 0 0 3px rgba(255, 191, 25, 0.28);
+}
+
+.onboard-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 0.75rem;
+}
+
+.onboard-photo-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  transition: transform 0.15s ease;
+}
+
+.onboard-photo-item:hover {
+  transform: translateY(-2px);
+}
+
+.onboard-photo-circle {
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: block;
+  border: 2px solid transparent;
+  box-shadow: 0 4px 12px rgba(16, 24, 32, 0.08);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.onboard-photo-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.onboard-photo-item:hover .onboard-photo-circle,
+.onboard-photo-item.is-active .onboard-photo-circle {
+  border-color: #ffbf19;
+  box-shadow: 0 0 0 3px rgba(255, 191, 25, 0.3);
+}
+
+.onboard-photo-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #101820;
+}
+
+.onboard-other-cats {
+  padding-top: 0.75rem;
+}
+
+.onboard-other-cats-title {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #75808f;
+  margin-bottom: 0.35rem;
+}
+
+.onboard-other-cats-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.onboard-other-cat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.9rem 0.25rem;
+  border-bottom: 1px solid #eeece8;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: #101820;
+  text-align: left;
+  transition: color 0.15s ease, padding-left 0.15s ease;
+}
+
+.onboard-other-cat-row:hover {
+  color: #101820;
+  padding-left: 0.4rem;
+}
+
+.onboard-other-cat-chevron {
+  font-size: 1.25rem;
+  color: #9ca3af;
+  line-height: 1;
+}
+
 /* ── Temark admin = Bruno dashboard chrome (Tema/Temark) ── */
 .admin-shell[data-brand="temark"] {
   --ink: #101820;

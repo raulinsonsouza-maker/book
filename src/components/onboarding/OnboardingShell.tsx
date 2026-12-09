@@ -3,7 +3,6 @@
 import { Suspense, type ReactNode } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useHostProductBrand, useProductBrand } from "@/hooks/useProductBrand";
-import { OnboardingStepper } from "./OnboardingStepper";
 import {
   ONBOARDING_STEPS,
   type OnboardingStepId,
@@ -23,11 +22,9 @@ type Props = {
   children: ReactNode;
 };
 
-function OnboardingShellContent({
+function OnboardingShellInner({
   step,
   steps = ONBOARDING_STEPS,
-  sidebarTitle = "Poucos passos para transformar seu negócio",
-  helpHref = "#",
   onBack,
   showBack = false,
   skipLabel,
@@ -36,59 +33,83 @@ function OnboardingShellContent({
   children,
   useQueryBrand,
 }: Props & { useQueryBrand: boolean }) {
-  const allComplete = step === "pronto";
   const hostBrand = useHostProductBrand();
   const queryBrand = useProductBrand();
   const brand = useQueryBrand ? queryBrand : hostBrand;
 
+  const idx = Math.max(
+    0,
+    steps.findIndex((s) => s.id === step),
+  );
+  const progress =
+    step === "pronto"
+      ? 100
+      : Math.min(100, Math.max(12, Math.round(((idx + 1) / Math.max(1, steps.length)) * 100)));
+
   return (
-    <div className="onboard-split" data-brand={brand.id}>
-      <aside className="onboard-sidebar" aria-label="Progresso">
-        <div className="onboard-sidebar-inner">
-          {brand.wordmarkSrc ? (
-            <a
-              href={brand.homeHref}
-              className="onboard-brand-wordmark"
-              aria-label={`${brand.name}, início`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={brand.wordmarkSrc} alt={brand.name} />
-            </a>
-          ) : (
-            <BrandLogo href={brand.homeHref} size="md" showText light title={brand.name} />
-          )}
-          <h2 className="onboard-sidebar-title">{sidebarTitle}</h2>
-          <OnboardingStepper
-            steps={steps}
-            current={step}
-            allComplete={allComplete}
-          />
-        </div>
-        <div className="onboard-sidebar-deco" aria-hidden />
-      </aside>
-
-      <div className="onboard-workspace">
-        <div className="onboard-workspace-top">
-          {showBack && onBack ? (
-            <button type="button" className="onboard-back" onClick={onBack}>
-              <span aria-hidden>‹</span> Voltar
-            </button>
-          ) : (
-            <span />
-          )}
+    <div className="onboard-card-shell" data-brand={brand.id}>
+      <div className="onboard-card-brand">
+        {brand.wordmarkSrc ? (
           <a
-            href={helpHref}
-            className="onboard-help"
-            onClick={(e) => {
-              if (helpHref === "#") e.preventDefault();
-            }}
+            href={brand.homeHref}
+            className="onboard-card-wordmark"
+            aria-label={`${brand.name}, início`}
           >
-            Ajuda
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={brand.wordmarkSrc} alt={brand.name} />
           </a>
-        </div>
+        ) : (
+          <BrandLogo href={brand.homeHref} size="sm" showText title={brand.name} />
+        )}
+      </div>
 
-        <main className="onboard-main">
-          <div className="onboard-content">{children}</div>
+      <div className="onboard-card-frame">
+        <header className="onboard-card-header">
+          <div className="onboard-card-header-side">
+            {showBack && onBack ? (
+              <button
+                type="button"
+                className="onboard-card-back"
+                onClick={onBack}
+                aria-label="Voltar"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M19 12H5" />
+                  <path d="m12 19-7-7 7-7" />
+                </svg>
+              </button>
+            ) : null}
+          </div>
+
+          <div
+            className="onboard-progress-track"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            aria-label="Progresso do cadastro"
+          >
+            <div
+              className="onboard-progress-fill"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <div className="onboard-card-header-side" />
+        </header>
+
+        <main className="onboard-card-body">
+          {children}
           {skipLabel && onSkip && (
             <div className="onboard-skip-wrap">
               <button
@@ -107,49 +128,10 @@ function OnboardingShellContent({
   );
 }
 
-function OnboardingShellFallback(props: Props) {
-  const allComplete = props.step === "pronto";
-  const brand = useHostProductBrand();
-  return (
-    <div className="onboard-split" data-brand={brand.id}>
-      <aside className="onboard-sidebar" aria-label="Progresso">
-        <div className="onboard-sidebar-inner">
-          {brand.wordmarkSrc ? (
-            <a
-              href={brand.homeHref}
-              className="onboard-brand-wordmark"
-              aria-label={`${brand.name}, início`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={brand.wordmarkSrc} alt={brand.name} />
-            </a>
-          ) : (
-            <BrandLogo href={brand.homeHref} size="md" showText light title={brand.name} />
-          )}
-          <h2 className="onboard-sidebar-title">
-            {props.sidebarTitle ?? "Poucos passos para transformar seu negócio"}
-          </h2>
-          <OnboardingStepper
-            steps={props.steps ?? ONBOARDING_STEPS}
-            current={props.step}
-            allComplete={allComplete}
-          />
-        </div>
-        <div className="onboard-sidebar-deco" aria-hidden />
-      </aside>
-      <div className="onboard-workspace">
-        <main className="onboard-main">
-          <div className="onboard-content">{props.children}</div>
-        </main>
-      </div>
-    </div>
-  );
-}
-
 export function OnboardingShell(props: Props) {
   return (
-    <Suspense fallback={<OnboardingShellFallback {...props} />}>
-      <OnboardingShellContent {...props} useQueryBrand />
+    <Suspense fallback={<OnboardingShellInner {...props} useQueryBrand={false} />}>
+      <OnboardingShellInner {...props} useQueryBrand />
     </Suspense>
   );
 }

@@ -1,43 +1,86 @@
 "use client";
 
-import {
-  VERTICAL_LIST,
-  type VerticalSlug,
-} from "@/lib/onboarding/verticals";
+import type { VerticalSlug } from "@/lib/onboarding/verticals";
 
 type Props = {
   vertical: VerticalSlug | null;
   onSelect: (slug: VerticalSlug) => void;
 };
 
+const PRIMARY_CATEGORIES: {
+  slug: VerticalSlug;
+  label: string;
+  image: string;
+}[] = [
+  { slug: "barbearias", label: "Barbeiros", image: "/images/segments/barber.jpg" },
+  { slug: "esmalteria", label: "Manicure", image: "/images/segments/nails.jpg" },
+  { slug: "salao-de-beleza", label: "Cabeleireiro", image: "/images/segments/hair.jpg" },
+  { slug: "clinica-e-estetica", label: "Cuidados com a pele", image: "/images/segments/face.jpg" },
+  { slug: "estudio-e-bem-estar", label: "Saúde e bem-estar", image: "/images/segments/spa.jpg" },
+  { slug: "consultorio", label: "Consultório", image: "/images/segments/salon.jpg" },
+];
+
+const OTHER_CATEGORIES: { label: string; slug: VerticalSlug }[] = [
+  { label: "Dia de SPA", slug: "estudio-e-bem-estar" },
+  { label: "Maquiagem", slug: "salao-de-beleza" },
+  { label: "Outros", slug: "estudio-e-bem-estar" },
+];
+
 export function SegmentoStep({ vertical, onSelect }: Props) {
   return (
     <div className="space-y-7">
-      <div>
-        <h1 className="onboard-title text-[1.75rem] sm:text-[2rem]">
-          Qual o seu segmento?
+      <div className="text-center">
+        <h1 className="onboard-title text-[1.55rem] leading-tight sm:text-[1.75rem]">
+          Qual é o ramo de atividade da sua empresa?
         </h1>
-        <p className="onboard-lead mt-2.5 max-w-md">
-          Escolha um para começarmos com serviços sugeridos.
+        <p className="onboard-lead mx-auto mt-2.5 max-w-sm text-center text-sm">
+          Selecione a categoria que você acha que melhor representa a atividade da sua empresa.
         </p>
       </div>
 
-      <div className="onboard-segment-grid" role="listbox" aria-label="Segmentos">
-        {VERTICAL_LIST.map((v) => {
-          const active = vertical === v.slug;
+      <div
+        className="onboard-photo-grid"
+        role="listbox"
+        aria-label="Ramo de atividade"
+      >
+        {PRIMARY_CATEGORIES.map((cat) => {
+          const active = vertical === cat.slug;
           return (
             <button
-              key={v.slug}
+              key={cat.slug}
               type="button"
               role="option"
               aria-selected={active}
-              className={`onboard-segment-card ${active ? "is-active" : ""}`}
-              onClick={() => onSelect(v.slug)}
+              className={`onboard-photo-item ${active ? "is-active" : ""}`}
+              onClick={() => onSelect(cat.slug)}
             >
-              <span className="onboard-segment-label">{v.label}</span>
+              <span className="onboard-photo-circle">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cat.image} alt="" loading="lazy" />
+              </span>
+              <span className="onboard-photo-label">{cat.label}</span>
             </button>
           );
         })}
+      </div>
+
+      <div className="onboard-other-cats">
+        <p className="onboard-other-cats-title">Outras categorias</p>
+        <div className="onboard-other-cats-list">
+          {OTHER_CATEGORIES.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className="onboard-other-cat-row"
+              onClick={() => onSelect(item.slug)}
+            >
+              <span>{item.label}</span>
+              <span className="onboard-other-cat-chevron" aria-hidden>
+                ›
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
