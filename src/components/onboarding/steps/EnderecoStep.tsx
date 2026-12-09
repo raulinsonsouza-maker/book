@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-type NominatimItem = {
-  display_name: string;
-  lat: string;
-  lon: string;
+type AddressSuggestion = {
+  label: string;
+  sublabel: string;
+  fullAddress: string;
+  lat: number | null;
+  lng: number | null;
 };
 
 type Props = {
@@ -29,41 +31,46 @@ export function EnderecoStep({
 }: Props) {
   const [query, setQuery] = useState(address);
   const [editing, setEditing] = useState(!address);
-  const [results, setResults] = useState<NominatimItem[]>([]);
+  const [results, setResults] = useState<AddressSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
 
-  async function search(q: string) {
-    setQuery(q);
-    onClearError();
-    if (q.trim().length < 4) {
+  useEffect(() => {
+    if (!editing) return;
+    const trimmed = query.trim();
+    if (trimmed.length < 3) {
       setResults([]);
+      setSearching(false);
       return;
     }
-    setSearching(true);
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=br&q=${encodeURIComponent(
-          q.trim(),
-        )}`,
-      );
-      const data = (await res.json()) as NominatimItem[];
-      setResults(Array.isArray(data) ? data : []);
-    } catch {
-      setResults([]);
-    } finally {
-      setSearching(false);
-    }
-  }
 
-  function pick(item: NominatimItem) {
-    const parsedLat = Number(item.lat);
-    const parsedLng = Number(item.lon);
-    onSelectAddress(
-      item.display_name,
-      Number.isFinite(parsedLat) ? parsedLat : null,
-      Number.isFinite(parsedLng) ? parsedLng : null,
-    );
-    setQuery(item.display_name);
+    const timer = setTimeout(async () => {
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      setSearching(true);
+      try {
+        const res = await fetch(
+          `/api/address/search?q=${encodeURIComponent(trimmed)}`,
+          { signal: ctrl.signal },
+        );
+        const data = (await res.json()) as { results?: AddressSuggestion[] };
+        setResults(Array.isArray(data.results) ? data.results : []);
+      } catch (err) {
+        if ((err as Error)?.name !== "AbortError") {
+          setResults([]);
+        }
+      } finally {
+        setSearching(false);
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [query, editing]);
+
+  function pick(item: AddressSuggestion) {
+    onSelectAddress(item.fullAddress, item.lat, item.lng);
+    setQuery(item.fullAddress);
     setResults([]);
     setEditing(false);
     onClearError();
@@ -90,7 +97,7 @@ export function EnderecoStep({
         </h1>
         {editing && (
           <p className="onboard-lead mx-auto mt-2 max-w-xs text-center text-sm">
-            Digite o endereço ou nome da rua para localizar no mapa.
+            Digite o CEP ou o endereço (rua, número e cidade).
           </p>
         )}
       </div>
@@ -101,14 +108,18 @@ export function EnderecoStep({
             <input
               className="onboard-clean-input"
               value={query}
-              onChange={(e) => void search(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                onClearError();
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  confirmTyped();
+                  if (results[0]) pick(results[0]);
+                  else confirmTyped();
                 }
               }}
-              placeholder="Pesquisar endereço"
+              placeholder="Ex.: Av. Pompéia, 500 ou 05022-000"
               autoFocus
             />
             {searching && (
@@ -119,15 +130,22 @@ export function EnderecoStep({
           </div>
 
           {results.length > 0 && (
-            <ul className="divide-y divide-[#eeece8] overflow-hidden rounded-xl border border-[#eeece8] bg-white">
-              {results.map((item) => (
-                <li key={`${item.lat}-${item.lon}`}>
+            <ul className="divide-y divide-[#eeece8] overflow-hidden rounded-xl border border-[#eeece8] bg-white shadow-sm">
+              {results.map((item, idx) => (
+                <li key={`${item.fullAddress}-${idx}`}>
                   <button
                     type="button"
                     onClick={() => pick(item)}
-                    className="w-full px-3.5 py-2.5 text-left text-xs leading-snug text-[#101820] hover:bg-[#faf7f1]"
+                    className="w-full px-3.5 py-2.5 text-left transition hover:bg-[#faf7f1]"
                   >
-                    {item.display_name}
+                    <span className="block text-sm font-medium text-[#101820]">
+                      {item.label}
+                    </span>
+                    {item.sublabel && (
+                      <span className="block text-xs text-[#75808f]">
+                        {item.sublabel}
+                      </span>
+                    )}
                   </button>
                 </li>
               ))}
