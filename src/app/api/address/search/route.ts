@@ -120,35 +120,79 @@ export async function GET(req: Request) {
       );
     }
     try {
-      const cepRes = await fetch(`https://viacep.com.br/ws/${cepParam}/json/`, {
-        next: { revalidate: 3600 },
-      });
-      if (!cepRes.ok) {
-        return NextResponse.json(
-          { error: "Não foi possível consultar o CEP agora." },
-          { status: 502 },
-        );
+      let street = "";
+      let neighborhood = "";
+      let city = "";
+      let state = "";
+      let formattedCep = `${cepParam.slice(0, 5)}-${cepParam.slice(5)}`;
+      let found = false;
+
+      try {
+        const cepRes = await fetch(`https://viacep.com.br/ws/${cepParam}/json/`, {
+          signal: AbortSignal.timeout(4000),
+          next: { revalidate: 3600 },
+        });
+        if (cepRes.ok) {
+          const cep = (await cepRes.json()) as {
+            erro?: boolean;
+            cep?: string;
+            logradouro?: string;
+            bairro?: string;
+            localidade?: string;
+            uf?: string;
+          };
+          if (!cep.erro && cep.localidade) {
+            formattedCep = cep.cep || formattedCep;
+            street = cep.logradouro || "";
+            neighborhood = cep.bairro || "";
+            city = cep.localidade || "";
+            state = cep.uf || "";
+            found = true;
+          }
+        }
+      } catch {
+        /* fallback para BrasilAPI */
       }
-      const cep = (await cepRes.json()) as {
-        erro?: boolean;
-        cep?: string;
-        logradouro?: string;
-        bairro?: string;
-        localidade?: string;
-        uf?: string;
-      };
-      if (cep.erro || !cep.localidade) {
+
+      if (!found) {
+        const brRes = await fetch(
+          `https://brasilapi.com.br/api/cep/v1/${cepParam}`,
+          {
+            signal: AbortSignal.timeout(4000),
+            next: { revalidate: 3600 },
+          },
+        );
+        if (brRes.ok) {
+          const br = (await brRes.json()) as {
+            cep?: string;
+            street?: string;
+            neighborhood?: string;
+            city?: string;
+            state?: string;
+          };
+          if (br.city) {
+            street = br.street || "";
+            neighborhood = br.neighborhood || "";
+            city = br.city || "";
+            state = br.state || "";
+            found = true;
+          }
+        }
+      }
+
+      if (!found) {
         return NextResponse.json(
           { error: "CEP não encontrado." },
           { status: 404 },
         );
       }
+
       return NextResponse.json({
-        cep: cep.cep || `${cepParam.slice(0, 5)}-${cepParam.slice(5)}`,
-        street: cep.logradouro || "",
-        neighborhood: cep.bairro || "",
-        city: cep.localidade || "",
-        state: cep.uf || "",
+        cep: formattedCep,
+        street,
+        neighborhood,
+        city,
+        state,
       });
     } catch {
       return NextResponse.json(

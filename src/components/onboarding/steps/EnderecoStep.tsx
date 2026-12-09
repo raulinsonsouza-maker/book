@@ -67,6 +67,12 @@ export function EnderecoStep({
 
   const lastFetchedCep = useRef("");
   const numberInputRef = useRef<HTMLInputElement | null>(null);
+  const onSelectRef = useRef(onSelectAddress);
+  const onComplementRef = useRef(onComplementChange);
+  const onClearErrorRef = useRef(onClearError);
+  onSelectRef.current = onSelectAddress;
+  onComplementRef.current = onComplementChange;
+  onClearErrorRef.current = onClearError;
 
   function syncAddress(nextNumber: string) {
     const formatted = buildFormattedAddress({
@@ -77,8 +83,8 @@ export function EnderecoStep({
       city,
       state,
     });
-    onSelectAddress(formatted, null, null);
-    onClearError();
+    onSelectRef.current(formatted, null, null);
+    onClearErrorRef.current();
   }
 
   useEffect(() => {
@@ -95,6 +101,7 @@ export function EnderecoStep({
         const data = (await res.json()) as CepResponse;
         if (cancelled) return;
         if (!res.ok || data.error) {
+          lastFetchedCep.current = "";
           setShowFields(false);
           setCepError(data.error || "CEP não encontrado.");
           return;
@@ -111,7 +118,7 @@ export function EnderecoStep({
         setNeighborhood(nextNeighborhood);
         setCity(nextCity);
         setState(nextState);
-        onComplementChange("");
+        onComplementRef.current("");
         setShowFields(true);
 
         const formatted = buildFormattedAddress({
@@ -122,8 +129,8 @@ export function EnderecoStep({
           city: nextCity,
           state: nextState,
         });
-        onSelectAddress(formatted, null, null);
-        onClearError();
+        onSelectRef.current(formatted, null, null);
+        onClearErrorRef.current();
 
         setTimeout(() => {
           numberInputRef.current?.focus();
@@ -131,6 +138,7 @@ export function EnderecoStep({
       })
       .catch(() => {
         if (!cancelled) {
+          lastFetchedCep.current = "";
           setShowFields(false);
           setCepError("Não foi possível consultar o CEP.");
         }
@@ -142,7 +150,7 @@ export function EnderecoStep({
     return () => {
       cancelled = true;
     };
-  }, [cep, number, onSelectAddress, onClearError]);
+  }, [cep]);
 
   const readonlyClass =
     "onboard-clean-input !bg-[#f7f6f3] !text-[#576272] cursor-not-allowed";
