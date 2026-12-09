@@ -1,7 +1,7 @@
 "use client";
 
 const WHATSAPP_URL =
-  "https://wa.me/5511989885319?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20e%20gostaria%20de%20falar%20com%20a%20equipe.";
+  "https://wa.me/5511989885319?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20Temark%20e%20gostaria%20de%20falar%20com%20a%20equipe.";
 
 export function WhatsAppFloatButton() {
   return (
