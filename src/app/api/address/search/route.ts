@@ -111,6 +111,53 @@ async function queryNominatim(q: string) {
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
+  const cepParam = (searchParams.get("cep") || "").replace(/\D/g, "");
+  if (cepParam) {
+    if (cepParam.length !== 8) {
+      return NextResponse.json(
+        { error: "CEP inválido. Informe 8 dígitos." },
+        { status: 400 },
+      );
+    }
+    try {
+      const cepRes = await fetch(`https://viacep.com.br/ws/${cepParam}/json/`, {
+        next: { revalidate: 3600 },
+      });
+      if (!cepRes.ok) {
+        return NextResponse.json(
+          { error: "Não foi possível consultar o CEP agora." },
+          { status: 502 },
+        );
+      }
+      const cep = (await cepRes.json()) as {
+        erro?: boolean;
+        cep?: string;
+        logradouro?: string;
+        bairro?: string;
+        localidade?: string;
+        uf?: string;
+      };
+      if (cep.erro || !cep.localidade) {
+        return NextResponse.json(
+          { error: "CEP não encontrado." },
+          { status: 404 },
+        );
+      }
+      return NextResponse.json({
+        cep: cep.cep || `${cepParam.slice(0, 5)}-${cepParam.slice(5)}`,
+        street: cep.logradouro || "",
+        neighborhood: cep.bairro || "",
+        city: cep.localidade || "",
+        state: cep.uf || "",
+      });
+    } catch {
+      return NextResponse.json(
+        { error: "Erro ao consultar o CEP." },
+        { status: 502 },
+      );
+    }
+  }
+
   const raw = (searchParams.get("q") || "").trim();
   if (raw.length < 3) {
     return NextResponse.json({ results: [] });

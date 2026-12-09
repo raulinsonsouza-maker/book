@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type AddressSuggestion = {
-  label: string;
-  sublabel: string;
-  fullAddress: string;
-  lat: number | null;
-  lng: number | null;
+type CepResponse = {
+  cep?: string;
+  street?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  error?: string;
 };
 
 type Props = {
@@ -20,74 +21,132 @@ type Props = {
   onClearError: () => void;
 };
 
+function formatCepMask(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 5) return digits;
+  return `${digits.slice(0, 5)}-${digits.slice(5)}`;
+}
+
+function buildFormattedAddress(fields: {
+  street: string;
+  number: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+  cep: string;
+}) {
+  const street = fields.street.trim();
+  const number = fields.number.trim();
+  const neighborhood = fields.neighborhood.trim();
+  const city = fields.city.trim();
+  const state = fields.state.trim().toUpperCase();
+  const cep = fields.cep.trim();
+
+  if (!street && !city) return "";
+  const line1 = street ? (number ? `${street}, ${number}` : street) : "";
+  const cityUf = city && state ? `${city} - ${state}` : city || state;
+  const parts = [line1, neighborhood, cityUf].filter(Boolean).join(", ");
+  return cep ? `${parts} · ${cep}` : parts;
+}
+
 export function EnderecoStep({
   address,
   complement,
-  lat,
-  lng,
   onSelectAddress,
   onComplementChange,
   onClearError,
 }: Props) {
-  const [query, setQuery] = useState(address);
-  const [editing, setEditing] = useState(!address);
-  const [results, setResults] = useState<AddressSuggestion[]>([]);
-  const [searching, setSearching] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
+  const [cep, setCep] = useState("");
+  const [street, setStreet] = useState("");
+  const [number, setNumber] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [loadingCep, setLoadingCep] = useState(false);
+  const [cepError, setCepError] = useState("");
+  const [showFields, setShowFields] = useState(Boolean(address));
+
+  const lastFetchedCep = useRef("");
+  const numberInputRef = useRef<HTMLInputElement | null>(null);
+  const streetInputRef = useRef<HTMLInputElement | null>(null);
+
+  function syncAddress(next: {
+    cep?: string;
+    street?: string;
+    number?: string;
+    neighborhood?: string;
+    city?: string;
+    state?: string;
+  }) {
+    const merged = {
+      cep: next.cep ?? cep,
+      street: next.street ?? street,
+      number: next.number ?? number,
+      neighborhood: next.neighborhood ?? neighborhood,
+      city: next.city ?? city,
+      state: next.state ?? state,
+    };
+    const formatted = buildFormattedAddress(merged);
+    onSelectAddress(formatted, null, null);
+    onClearError();
+  }
 
   useEffect(() => {
-    if (!editing) return;
-    const trimmed = query.trim();
-    if (trimmed.length < 3) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
+    const digits = cep.replace(/\D/g, "");
+    if (digits.length !== 8 || digits === lastFetchedCep.current) return;
 
-    const timer = setTimeout(async () => {
-      abortRef.current?.abort();
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
-      setSearching(true);
-      try {
-        const res = await fetch(
-          `/api/address/search?q=${encodeURIComponent(trimmed)}`,
-          { signal: ctrl.signal },
-        );
-        const data = (await res.json()) as { results?: AddressSuggestion[] };
-        setResults(Array.isArray(data.results) ? data.results : []);
-      } catch (err) {
-        if ((err as Error)?.name !== "AbortError") {
-          setResults([]);
+    lastFetchedCep.current = digits;
+    let cancelled = false;
+    setLoadingCep(true);
+    setCepError("");
+
+    fetch(`/api/address/search?cep=${digits}`)
+      .then(async (res) => {
+        const data = (await res.json()) as CepResponse;
+        if (cancelled) return;
+        if (!res.ok || data.error) {
+          setCepError(data.error || "CEP não encontrado.");
+          return;
         }
-      } finally {
-        setSearching(false);
-      }
-    }, 350);
+        const nextStreet = data.street || "";
+        const nextNeighborhood = data.neighborhood || "";
+        const nextCity = data.city || "";
+        const nextState = data.state || "";
+        const nextCep = data.cep || formatCepMask(digits);
 
-    return () => clearTimeout(timer);
-  }, [query, editing]);
+        setStreet(nextStreet);
+        setNeighborhood(nextNeighborhood);
+        setCity(nextCity);
+        setState(nextState);
+        setShowFields(true);
 
-  function pick(item: AddressSuggestion) {
-    onSelectAddress(item.fullAddress, item.lat, item.lng);
-    setQuery(item.fullAddress);
-    setResults([]);
-    setEditing(false);
-    onClearError();
-  }
+        const formatted = buildFormattedAddress({
+          cep: nextCep,
+          street: nextStreet,
+          number,
+          neighborhood: nextNeighborhood,
+          city: nextCity,
+          state: nextState,
+        });
+        onSelectAddress(formatted, null, null);
+        onClearError();
 
-  function confirmTyped() {
-    if (!query.trim()) return;
-    onSelectAddress(query.trim(), lat, lng);
-    setResults([]);
-    setEditing(false);
-    onClearError();
-  }
+        setTimeout(() => {
+          if (nextStreet) numberInputRef.current?.focus();
+          else streetInputRef.current?.focus();
+        }, 50);
+      })
+      .catch(() => {
+        if (!cancelled) setCepError("Não foi possível consultar o CEP.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCep(false);
+      });
 
-  const bbox =
-    lat != null && lng != null
-      ? `${lng - 0.004},${lat - 0.003},${lng + 0.004},${lat + 0.003}`
-      : null;
+    return () => {
+      cancelled = true;
+    };
+  }, [cep, number, onSelectAddress, onClearError]);
 
   return (
     <div className="space-y-5">
@@ -95,116 +154,114 @@ export function EnderecoStep({
         <h1 className="onboard-title text-[1.55rem] leading-tight sm:text-[1.7rem]">
           Onde está localizada a sua empresa?
         </h1>
-        {editing && (
-          <p className="onboard-lead mx-auto mt-2 max-w-xs text-center text-sm">
-            Digite o CEP ou o endereço (rua, número e cidade).
-          </p>
-        )}
+        <p className="onboard-lead mx-auto mt-2 max-w-xs text-center text-sm">
+          Informe o CEP para preenchermos seu endereço automaticamente.
+        </p>
       </div>
 
-      {editing ? (
-        <div className="space-y-2">
-          <div className="relative">
-            <input
-              className="onboard-clean-input"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                onClearError();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (results[0]) pick(results[0]);
-                  else confirmTyped();
-                }
-              }}
-              placeholder="Ex.: Av. Pompéia, 500 ou 05022-000"
-              autoFocus
-            />
-            {searching && (
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#75808f]">
-                Buscando…
-              </span>
-            )}
-          </div>
-
-          {results.length > 0 && (
-            <ul className="divide-y divide-[#eeece8] overflow-hidden rounded-xl border border-[#eeece8] bg-white shadow-sm">
-              {results.map((item, idx) => (
-                <li key={`${item.fullAddress}-${idx}`}>
-                  <button
-                    type="button"
-                    onClick={() => pick(item)}
-                    className="w-full px-3.5 py-2.5 text-left transition hover:bg-[#faf7f1]"
-                  >
-                    <span className="block text-sm font-medium text-[#101820]">
-                      {item.label}
-                    </span>
-                    {item.sublabel && (
-                      <span className="block text-xs text-[#75808f]">
-                        {item.sublabel}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {query.trim().length >= 4 && !searching && (
-            <button
-              type="button"
-              onClick={confirmTyped}
-              className="text-xs font-medium text-[#75808f] underline underline-offset-2 hover:text-[#101820]"
-            >
-              Usar “{query.trim()}”
-            </button>
+      <div className="space-y-3.5">
+        <div className="relative">
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={9}
+            className="onboard-clean-input"
+            value={cep}
+            onChange={(e) => {
+              const masked = formatCepMask(e.target.value);
+              setCep(masked);
+              setCepError("");
+              if (masked.replace(/\D/g, "").length < 8) {
+                lastFetchedCep.current = "";
+              }
+              onClearError();
+            }}
+            placeholder="Digite seu CEP (ex.: 05022-000)"
+            autoComplete="postal-code"
+            autoFocus
+          />
+          {loadingCep && (
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[#75808f]">
+              Buscando CEP…
+            </span>
           )}
         </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm leading-snug text-[#101820]">{address}</p>
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              aria-label="Editar endereço"
-              className="shrink-0 rounded-lg p-1.5 text-[#75808f] hover:bg-[#f5f2ed] hover:text-[#101820]"
-            >
-              ✎
-            </button>
-          </div>
 
-          {bbox && lat != null && lng != null && (
-            <div className="overflow-hidden rounded-xl border border-[#eeece8]">
-              <iframe
-                title="Mapa da empresa"
-                src={`https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(
-                  bbox,
-                )}&layer=mapnik&marker=${lat},${lng}`}
-                className="h-52 w-full border-0"
-                loading="lazy"
+        {cepError && (
+          <p className="text-xs font-medium text-red-600">{cepError}</p>
+        )}
+
+        {showFields && (
+          <div className="space-y-3 pt-1">
+            <input
+              ref={streetInputRef}
+              className="onboard-clean-input"
+              value={street}
+              onChange={(e) => {
+                setStreet(e.target.value);
+                syncAddress({ street: e.target.value });
+              }}
+              placeholder="Rua / Logradouro"
+              autoComplete="street-address"
+            />
+
+            <div className="grid grid-cols-[120px_1fr] gap-2.5">
+              <input
+                ref={numberInputRef}
+                className="onboard-clean-input"
+                value={number}
+                onChange={(e) => {
+                  setNumber(e.target.value);
+                  syncAddress({ number: e.target.value });
+                }}
+                placeholder="Número"
+              />
+              <input
+                className="onboard-clean-input"
+                value={complement}
+                onChange={(e) => {
+                  onComplementChange(e.target.value);
+                  onClearError();
+                }}
+                placeholder="Complemento (opcional)"
               />
             </div>
-          )}
 
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[#101820]">
-              Adicione mais detalhes
-            </label>
             <input
               className="onboard-clean-input"
-              value={complement}
+              value={neighborhood}
               onChange={(e) => {
-                onComplementChange(e.target.value);
-                onClearError();
+                setNeighborhood(e.target.value);
+                syncAddress({ neighborhood: e.target.value });
               }}
-              placeholder="Apto, sala ou unidade (opcional)"
+              placeholder="Bairro"
             />
+
+            <div className="grid grid-cols-[1fr_84px] gap-2.5">
+              <input
+                className="onboard-clean-input"
+                value={city}
+                onChange={(e) => {
+                  setCity(e.target.value);
+                  syncAddress({ city: e.target.value });
+                }}
+                placeholder="Cidade"
+              />
+              <input
+                className="onboard-clean-input text-center uppercase"
+                maxLength={2}
+                value={state}
+                onChange={(e) => {
+                  const uf = e.target.value.toUpperCase();
+                  setState(uf);
+                  syncAddress({ state: uf });
+                }}
+                placeholder="UF"
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
