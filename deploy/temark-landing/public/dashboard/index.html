@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf8f4"><meta name="robots" content="noindex,nofollow">
+<title>Painel · Temark</title><meta name="description" content="Painel demonstrativo Temark. Sua agenda, seus serviços e seus pagamentos em um só lugar.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Outfit:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="dashboard.css"><script src="dashboard.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip-link">Ir para o painel</a>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v5m8-5v5M4 10h16M8 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><rect x="3" y="4" width="3" height="3" rx=".5"/><rect x="3" y="10" width="3" height="3" rx=".5"/><rect x="3" y="16" width="3" height="3" rx=".5"/><path d="M10 5.5h10M10 11.5h10M10 17.5h6"/></symbol>
+<symbol id="page" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v15a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9Z"/><path d="M13 3v6h7M8 13h2m4 0h2m-8 4h8"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></symbol>
+<symbol id="store" viewBox="0 0 24 24"><path d="m4 4-2 6a3 3 0 0 0 5 2 3 3 0 0 0 5 0 3 3 0 0 0 5 0 3 3 0 0 0 5-2l-2-6ZM4 14v7h16v-7M9 21v-6h6v6M4 7h16"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M2 21h20M5 18v-7h3v7m3 0V6h3v12m3 0V2h3v16"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4m-5 6-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 10a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-2 2" transform="translate(1 1) scale(.91)"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><path d="m9 3-.5 2-2 1-2-.5-2 3L4 10v3l-1.5 1.5 2 3 2-.5 2 1 .5 3h5l.5-3 2-1 2 .5 2-3L20 13v-3l1.5-1.5-2-3-2 .5-2-1-.5-2Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="trend" viewBox="0 0 24 24"><path d="m5 17 12-12M7 5h10v10"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5M3 7l9 5m0 0v10M7.5 4.5l9 5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M14 3h7v7m0-7L10 14m0-10H4v16h16v-6"/></symbol>
+</defs></svg>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<aside class="sidebar" id="sidebar" aria-label="Menu principal">
+ <div class="sidebar-brand"><a href="../" class="brand" aria-label="Temark, página inicial"><img src="../assets/temark-logo.png" alt="Temark"></a><button class="icon-button mobile-close" aria-label="Fechar menu"><svg><use href="#close"/></svg></button></div>
+ <nav class="navigation" aria-label="Navegação do painel">
+  <a href="#painel" data-view="painel" class="nav-item active" aria-current="page"><span class="nav-icon"><svg><use href="#home"/></svg></span><span class="nav-label">Painel</span></a>
+  <a href="#calendario" data-view="calendario" class="nav-item"><span class="nav-icon"><svg><use href="#calendar"/></svg></span><span class="nav-label">Calendário</span></a>
+  <a href="#lista" data-view="lista" class="nav-item"><span class="nav-icon"><svg><use href="#list"/></svg></span><span class="nav-label">Lista</span></a>
+  <p class="nav-heading">Negócio</p>
+  <a href="#paginas" data-view="paginas" class="nav-item"><span class="nav-icon"><svg><use href="#page"/></svg></span><span class="nav-label">Páginas</span></a>
+  <a href="#servicos" data-view="servicos" class="nav-item"><span class="nav-icon"><svg><use href="#grid"/></svg></span><span class="nav-label">Serviços</span></a>
+  <a href="#checkout" data-view="checkout" class="nav-item"><span class="nav-icon"><svg><use href="#card"/></svg></span><span class="nav-label">Checkout</span></a>
+  <a href="#aberturas" data-view="aberturas" class="nav-item"><span class="nav-icon"><svg><use href="#store"/></svg></span><span class="nav-label">Aberturas</span></a>
+  <a href="#financeiro" data-view="financeiro" class="nav-item"><span class="nav-icon"><svg><use href="#chart"/></svg></span><span class="nav-label">Financeiro</span></a>
+  <p class="nav-heading">Ajustes</p>
+  <a href="#integracoes" data-view="integracoes" class="nav-item"><span class="nav-icon"><svg><use href="#link"/></svg></span><span class="nav-label">Integrações</span></a>
+  <a href="#configuracoes" data-view="configuracoes" class="nav-item"><span class="nav-icon"><svg><use href="#settings"/></svg></span><span class="nav-label">Configurações</span></a>
+ </nav>
+ <div class="sidebar-bottom"><a class="profile" href="#configuracoes"><span class="avatar" id="profile-initials">BR</span><span class="profile-info"><strong id="profile-name">bruno</strong><small>Individual</small></span><svg><use href="#chevron"/></svg></a><button id="minimize" class="minimize" aria-expanded="true"><span>‹</span><span class="nav-label">Minimizar</span></button><button class="demo-note" id="demo-info"><span></span><span class="nav-label">Prévia interativa</span></button></div>
+</aside>
+<main id="main" tabindex="-1">
+ <div class="mobile-bar"><button class="icon-button" id="mobile-menu" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false"><svg><use href="#menu"/></svg></button><a class="brand" href="../" aria-label="Temark, página inicial"><img src="../assets/temark-logo.png" alt="Temark"></a><span class="avatar">BR</span></div>
+ <section id="dashboard-view">
+  <header class="dashboard-header"><div class="welcome"><span class="eyebrow">Painel</span><h1>Olá, <span id="greeting-name">Bruno</span>!<span class="rays greeting-rays" aria-hidden="true"><i></i><i></i><i></i></span></h1><p>Aqui está o resumo da sua agenda e dos seus pagamentos.</p></div>
+  <div class="integration-banner"><svg class="wave-hand" viewBox="0 0 340 170" aria-hidden="true"><defs><linearGradient id="hand-gradient" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#ffc52f"/><stop offset=".52" stop-color="#ffd54f"/><stop offset="1" stop-color="#ffe5a0" stop-opacity=".55"/></linearGradient></defs><path d="M62 88C49 81 43 66 41 53L36 28C34 21 43 18 46 25L51 42L46 15C44 6 54 4 56 13L61 39L58 9C57 0 68-1 69 8L72 38L73 14C73 5 83 6 83 15L83 49L95 35C100 28 109 34 105 41L94 64C92 69 89 73 86 77C97 113 130 133 176 136C220 139 259 127 303 105L320 130C263 160 219 172 166 165C108 160 77 132 62 88Z" fill="url(#hand-gradient)" stroke="none"/><g fill="none" stroke="#989c98" stroke-width="1.7" stroke-linecap="round"><path d="M26 38C22 46 23 56 29 64M16 42C12 52 15 63 22 71M112 19C118 26 119 35 116 44M121 14C128 24 130 35 126 46"/></g></svg><div class="banner-copy"><h2>Pagamentos online</h2><p>Conecte Mercado Pago ou Asaas para<br class="wide-only"> receber pagamentos automaticamente.</p></div><a href="#integracoes" class="button dark">Configurar integrações<svg><use href="#arrow"/></svg></a></div></header>
+  <div class="stat-grid">
+   <a class="stat-card today" href="#calendario" data-day-link="today"><span class="stat-icon"><svg><use href="#calendar"/></svg></span><div><span class="stat-title">Hoje</span><div class="stat-number"><strong id="today-count">0</strong><span>agendamentos</span></div></div><span class="round-arrow"><svg><use href="#arrow"/></svg></span></a>
+   <a class="stat-card tomorrow" href="#calendario" data-day-link="tomorrow"><span class="stat-icon"><svg><use href="#calendar"/></svg></span><div><span class="stat-title">Amanhã</span><div class="stat-number"><strong id="tomorrow-count">0</strong><span>agendamentos</span></div></div><span class="round-arrow"><svg><use href="#arrow"/></svg></span></a>
+   <a class="stat-card links" href="#paginas"><span class="stat-icon"><svg><use href="#link"/></svg></span><div><span class="stat-title">Links</span><div class="stat-number"><strong>1</strong><span>link ativo</span></div></div><span class="round-arrow"><svg><use href="#arrow"/></svg></span><span class="blue-marks" aria-hidden="true"><i></i><i></i><i></i></span></a>
+  </div>
+  <div class="overview-grid">
+   <section class="panel chart-panel"><div class="panel-heading"><h2>Agendamentos vs. confirmados</h2><div class="chart-legend"><button class="legend-item" data-series="bookings" aria-pressed="true"><i class="yellow-dot"></i>Agendamentos</button><button class="legend-item" data-series="confirmed" aria-pressed="true"><i class="black-dot"></i>Confirmados</button></div><label class="period-control"><span class="sr-only">Período do gráfico</span><select id="chart-period"><option value="12">Últimos 12 meses</option><option value="6">Últimos 6 meses</option><option value="3">Últimos 3 meses</option></select><svg><use href="#down"/></svg></label></div><div class="chart-wrap"><svg id="activity-chart" viewBox="0 0 800 214" role="img" aria-label="Gráfico demonstrativo de agendamentos e confirmações nos últimos 12 meses"></svg><div class="chart-tooltip" id="chart-tooltip" role="status" hidden></div></div></section>
+   <section class="panel upcoming-panel"><div class="panel-heading"><h2>Próximos</h2><a class="text-link" href="#lista">Ver todos <svg><use href="#arrow"/></svg></a></div><div id="upcoming-content" class="upcoming-content"></div></section>
+  </div>
+  <section class="panel monthly-panel"><h2>Neste mês</h2><div class="monthly-grid"><div class="month-stat"><span class="month-icon yellow"><svg><use href="#calendar"/></svg></span><div><span class="metric-label">Agendamentos</span><div class="month-value"><strong id="month-count">0</strong><span class="trend"><svg><use href="#trend"/></svg><span id="booking-change">0%</span></span></div><p>em relação ao mês anterior</p></div></div><div class="month-stat"><span class="month-icon green"><span>$</span></span><div><span class="metric-label">Receita</span><div class="month-value"><strong id="month-revenue">R$ 0,00</strong><span class="trend"><svg><use href="#trend"/></svg><span id="revenue-change">0%</span></span></div><p>em relação ao mês anterior</p></div></div><a class="month-stat" href="#servicos"><span class="month-icon purple"><svg><use href="#box"/></svg></span><div><span class="metric-label">Serviços</span><div class="month-value"><strong id="service-count">2</strong><span class="trend"><svg><use href="#trend"/></svg><span id="service-change">0%</span></span></div><p>ativos</p></div></a></div></section>
+ </section>
+ <section id="workspace-view" hidden><header class="workspace-header"><div><span class="eyebrow" id="workspace-eyebrow">Sua agenda</span><h1 id="workspace-title">Calendário</h1><p id="workspace-description"></p></div><button class="button dark" id="workspace-action"><svg><use href="#plus"/></svg>Novo agendamento</button></header><div id="workspace-content"></div></section>
+ <svg class="bottom-ribbon" viewBox="0 0 350 450" aria-hidden="true"><path d="M300 480C390 200 370 120 110 110S-50-70 180-40"/></svg>
+</main>
+<dialog id="booking-dialog" aria-labelledby="booking-title"><button class="dialog-close icon-button" aria-label="Fechar"><svg><use href="#close"/></svg></button><span class="eyebrow">Sua agenda, em ordem</span><h2 id="booking-title">Novo agendamento</h2><p class="dialog-description">Adicione um atendimento à sua agenda de demonstração.</p><form id="booking-form"><label>Nome do cliente<input name="name" required maxlength="60" placeholder="Ex.: Ana Clara" autocomplete="off"></label><label>Serviço<select name="service" required id="booking-service"></select></label><div class="form-row"><label>Data<input type="date" name="date" required></label><label>Horário<input type="time" name="time" required value="09:00"></label></div><label>Status<select name="status"><option value="pending">Aguardando confirmação</option><option value="confirmed">Confirmado</option></select></label><button class="button yellow" type="submit">Salvar agendamento<svg><use href="#check"/></svg></button><small>Dados de teste salvos apenas neste navegador.</small></form></dialog>
+<dialog id="service-dialog" aria-labelledby="service-title"><button class="dialog-close icon-button" aria-label="Fechar"><svg><use href="#close"/></svg></button><span class="eyebrow">Seu catálogo</span><h2 id="service-title">Novo serviço</h2><form id="service-form"><label>Nome do serviço<input name="name" required maxlength="60" placeholder="Ex.: Corte feminino"></label><div class="form-row"><label>Preço (R$)<input name="price" type="number" min="0" step="0.01" required placeholder="120,00"></label><label>Duração (min)<input name="duration" type="number" min="5" max="480" step="5" value="60" required></label></div><button class="button yellow" type="submit">Salvar serviço</button></form></dialog>
+<dialog id="info-dialog" aria-labelledby="info-title"><button class="dialog-close icon-button" aria-label="Fechar"><svg><use href="#close"/></svg></button><div id="info-content"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>
