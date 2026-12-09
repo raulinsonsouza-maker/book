@@ -1,6 +1,12 @@
 "use client";
 
 import type { VerticalSlug } from "@/lib/onboarding/verticals";
+import barberImg from "../../../../public/images/segments/barber.jpg";
+import faceImg from "../../../../public/images/segments/face.jpg";
+import hairImg from "../../../../public/images/segments/hair.jpg";
+import nailsImg from "../../../../public/images/segments/nails.jpg";
+import salonImg from "../../../../public/images/segments/salon.jpg";
+import spaImg from "../../../../public/images/segments/spa.jpg";
 
 type Props = {
   vertical: VerticalSlug | null;
@@ -12,12 +18,12 @@ const PRIMARY_CATEGORIES: {
   label: string;
   image: string;
 }[] = [
-  { slug: "barbearias", label: "Barbeiros", image: "/images/segments/barber.jpg" },
-  { slug: "esmalteria", label: "Manicure", image: "/images/segments/nails.jpg" },
-  { slug: "salao-de-beleza", label: "Cabeleireiro", image: "/images/segments/hair.jpg" },
-  { slug: "clinica-e-estetica", label: "Cuidados com a pele", image: "/images/segments/face.jpg" },
-  { slug: "estudio-e-bem-estar", label: "Saúde e bem-estar", image: "/images/segments/spa.jpg" },
-  { slug: "consultorio", label: "Consultório", image: "/images/segments/salon.jpg" },
+  { slug: "barbearias", label: "Barbeiros", image: barberImg.src },
+  { slug: "esmalteria", label: "Manicure", image: nailsImg.src },
+  { slug: "salao-de-beleza", label: "Cabeleireiro", image: hairImg.src },
+  { slug: "clinica-e-estetica", label: "Cuidados com a pele", image: faceImg.src },
+  { slug: "estudio-e-bem-estar", label: "Saúde e bem-estar", image: spaImg.src },
+  { slug: "consultorio", label: "Consultório", image: salonImg.src },
 ];
 
 const OTHER_CATEGORIES: { label: string; slug: VerticalSlug }[] = [
