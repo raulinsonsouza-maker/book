@@ -1,22 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  PLATFORM_PLAN_FALLBACKS,
-  PLATFORM_PLAN_SLUGS,
-  type PlatformPlanSlug,
-} from "@/lib/billing/plans-catalog";
+import type { PlatformPlanSlug } from "@/lib/billing/plans-catalog";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { formatPhone } from "@/lib/utils";
 
-type PlanCard = (typeof PLATFORM_PLAN_FALLBACKS)[number];
-
-const PLAN_FEATURES = [
-  "Link de agendamento com a sua marca",
-  "Pix e cartão na hora da reserva",
-  "Agenda e equipe no mesmo painel",
-  "Lembretes por e-mail e WhatsApp",
-  "600 mensagens WhatsApp por mês",
+const TRIAL_FEATURES = [
+  "7 dias grátis para usar tudo sem cartão de crédito",
+  "Link de agendamento pronto com a sua marca",
+  "Pix e cartão integrados na reserva",
+  "Agenda, clientes e equipe no mesmo painel",
+  "Ative sua assinatura somente depois do teste",
 ];
 
 type Props = {
@@ -33,128 +26,40 @@ type Props = {
   onClearError: () => void;
 };
 
-function formatBRL(cents: number) {
-  return (cents / 100).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  });
-}
-
 export function ContaStep({
   accountName,
   email,
   phone,
   password,
-  planSlug,
   onAccountNameChange,
   onEmailChange,
   onPhoneChange,
   onPasswordChange,
-  onPlanChange,
   onClearError,
 }: Props) {
-  const [plans, setPlans] = useState<PlanCard[]>(PLATFORM_PLAN_FALLBACKS);
-
-  useEffect(() => {
-    fetch("/api/billing/plans")
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d.plans) && d.plans.length) setPlans(d.plans);
-      })
-      .catch(() => undefined);
-  }, []);
-
-  const semester = plans.find((p) => p.slug === PLATFORM_PLAN_SLUGS.semester);
-  const monthly = plans.find((p) => p.slug === PLATFORM_PLAN_SLUGS.monthly);
-
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <div>
-        <h1 className="onboard-title text-2xl sm:text-[1.85rem]">
-          Sua agenda online por{" "}
-          <span className="font-accent text-[var(--lp-accent)]">R$&nbsp;67</span>
-          /mês
+        <span className="inline-flex items-center rounded-full bg-[var(--lp-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--lp-ink)]">
+          Teste grátis por 7 dias · Sem cartão
+        </span>
+        <h1 className="onboard-title mt-3 text-2xl sm:text-[1.85rem]">
+          Crie sua conta e já comece a usar
         </h1>
         <p className="onboard-lead mt-2">
-          Link com a sua marca, pagamentos na reserva e lembretes automáticos.
-          Crie a conta e libere no pagamento.
+          Tudo o que você configurou já entra pronto no seu painel. Teste por 7
+          dias grátis e ative a assinatura depois.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {/* Mensal */}
-        {monthly && (
-          <button
-            type="button"
-            onClick={() => {
-              onPlanChange(monthly.slug as PlatformPlanSlug);
-              onClearError();
-            }}
-            className={`onboard-plan-card text-left ${
-              planSlug === monthly.slug ? "is-active" : ""
-            }`}
-          >
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--lp-steel)]">
-              Mensal
-            </p>
-            <p className="mt-2 text-2xl font-bold tracking-tight">
-              {formatBRL(monthly.priceCents)}
-              <span className="text-sm font-semibold text-[var(--lp-steel)]">
-                /mês
-              </span>
-            </p>
-            <p className="mt-2 text-xs text-[var(--lp-steel)]">
-              Cobrança todo mês · cancele quando quiser
-            </p>
-          </button>
-        )}
-
-        {/* Semestral — foco em R$67 */}
-        {semester && (
-          <button
-            type="button"
-            onClick={() => {
-              onPlanChange(semester.slug as PlatformPlanSlug);
-              onClearError();
-            }}
-            className={`onboard-plan-card text-left is-highlight ${
-              planSlug === semester.slug ? "is-active" : ""
-            }`}
-          >
-            <span className="onboard-plan-badge">Economize 31%</span>
-            <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--lp-steel)]">
-              Semestral
-            </p>
-            <p className="mt-2 text-2xl font-bold tracking-tight">
-              R$ 67
-              <span className="text-sm font-semibold text-[var(--lp-steel)]">
-                /mês
-              </span>
-            </p>
-            <p className="mt-1 text-xs text-[var(--lp-steel)]">
-              <span className="line-through">{formatBRL(58200)}</span>
-              {" → "}
-              <strong className="text-[var(--lp-ink)]">
-                {formatBRL(semester.priceCents)}
-              </strong>{" "}
-              no semestre
-            </p>
-            <p className="mt-2 text-xs font-medium text-[var(--lp-accent)]">
-              Em até 6x no cartão
-            </p>
-          </button>
-        )}
-      </div>
-
       <ul className="onboard-plan-features">
-        {PLAN_FEATURES.map((f) => (
+        {TRIAL_FEATURES.map((f) => (
           <li key={f}>{f}</li>
         ))}
       </ul>
 
       <div className="space-y-3 border-t border-[rgba(12,18,34,0.08)] pt-5">
-        <p className="text-sm font-semibold">Sua conta</p>
+        <p className="text-sm font-semibold">Seus dados de acesso</p>
         <label className="block text-sm">
           <span className="mb-1.5 block font-medium">Seu nome</span>
           <input

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiRequirePlatformAdmin } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
-import { setOrgSubscriptionStatus } from "@/lib/billing/platform";
+import { getPlatformConfig, setOrgSubscriptionStatus } from "@/lib/billing/platform";
 import { getOrgWhatsAppUsage } from "@/lib/whatsapp/quota";
 import { writePlatformAudit } from "@/lib/platform-audit";
 import { slugify } from "@/lib/utils";
@@ -111,8 +111,9 @@ export async function PATCH(
         targetId: id,
       });
     } else if (body.action === "trial") {
+      const cfg = await getPlatformConfig();
       const trialEndsAt = new Date();
-      trialEndsAt.setDate(trialEndsAt.getDate() + 14);
+      trialEndsAt.setDate(trialEndsAt.getDate() + (cfg.defaultTrialDays || 7));
       await prisma.subscription.upsert({
         where: { organizationId: id },
         update: { status: "TRIALING", trialEndsAt },

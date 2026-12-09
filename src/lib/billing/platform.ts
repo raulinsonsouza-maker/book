@@ -38,7 +38,7 @@ export async function getPlatformConfig() {
   });
   const value: PlatformConfigSnapshot = row ?? {
     id: "singleton",
-    defaultTrialDays: 14,
+    defaultTrialDays: 7,
     supportEmail: null,
     billingBlockMessage: null,
     updatedAt: new Date(),
@@ -76,6 +76,7 @@ export async function createTrialSubscription(organizationId: string) {
     data: { subscriptionStatus: "TRIALING" },
   });
 
+  invalidateBillingAccessCache(organizationId);
   return sub;
 }
 
@@ -93,6 +94,7 @@ export async function setOrgSubscriptionStatus(
       data: { status },
     }),
   ]);
+  invalidateBillingAccessCache(organizationId);
 }
 
 export type BillingAccess =
@@ -104,6 +106,14 @@ const billingAccessCache = new Map<
   { at: number; value: BillingAccess }
 >();
 const BILLING_ACCESS_TTL_MS = 30_000;
+
+export function invalidateBillingAccessCache(organizationId?: string) {
+  if (organizationId) {
+    billingAccessCache.delete(organizationId);
+  } else {
+    billingAccessCache.clear();
+  }
+}
 
 export async function checkOrgBillingAccess(
   organizationId: string,
@@ -145,15 +155,17 @@ export async function checkOrgBillingAccess(
         } else {
           result = { allowed: true };
         }
-      } else if (status === "TRIALING" && sub?.trialEndsAt) {
-        result =
-          sub.trialEndsAt.getTime() > Date.now()
-            ? { allowed: true }
-            : {
-                allowed: false,
-                reason: "Seu período de teste terminou. Assine para continuar.",
-                status: "TRIALING",
-              };
+      } else if (status === "TRIALING") {
+        if (sub?.trialEndsAt && sub.trialEndsAt.getTime() > Date.now()) {
+          result = { allowed: true };
+        } else {
+          result = {
+            allowed: false,
+            reason:
+              "Seu período de teste de 7 dias terminou. Ative sua assinatura para continuar usando a plataforma.",
+            status: "TRIALING",
+          };
+        }
       } else if (status === "SUSPENDED") {
         result = {
           allowed: false,

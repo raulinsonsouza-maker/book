@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SignOutButton } from "@/components/admin/SignOutButton";
+import { TrialBanner } from "@/components/billing/TrialBanner";
 import { SidebarAccountMenu } from "@/components/admin/SidebarAccountMenu";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import { getProductBrand, type ProductBrandId } from "@/lib/product-brand";
@@ -652,6 +653,7 @@ export function AppShell({
             {!isTemark && <SignOutButton />}
           </header>
         )}
+        {!isBuilder && !isFloor && <TrialBanner isTemark={isTemark} />}
         <main
           className={
             isBuilder || isFloor

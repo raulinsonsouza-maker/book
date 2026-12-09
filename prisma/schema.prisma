@@ -685,7 +685,7 @@ model Subscription {
 
 model PlatformConfig {
   id                  String   @id @default("singleton")
-  defaultTrialDays    Int      @default(14)
+  defaultTrialDays    Int      @default(7)
   supportEmail        String?
   billingBlockMessage String?
   updatedAt           DateTime @updatedAt

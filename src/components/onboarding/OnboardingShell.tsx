@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { useHostProductBrand } from "@/hooks/useProductBrand";
+import { useHostProductBrand, useProductBrand } from "@/hooks/useProductBrand";
 import { OnboardingStepper } from "./OnboardingStepper";
 import {
   ONBOARDING_STEPS,
@@ -23,7 +23,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function OnboardingShell({
+function OnboardingShellContent({
   step,
   steps = ONBOARDING_STEPS,
   sidebarTitle = "Poucos passos para transformar seu negócio",
@@ -34,9 +34,12 @@ export function OnboardingShell({
   onSkip,
   skipDisabled,
   children,
-}: Props) {
+  useQueryBrand,
+}: Props & { useQueryBrand: boolean }) {
   const allComplete = step === "pronto";
-  const brand = useHostProductBrand();
+  const hostBrand = useHostProductBrand();
+  const queryBrand = useProductBrand();
+  const brand = useQueryBrand ? queryBrand : hostBrand;
 
   return (
     <div className="onboard-split" data-brand={brand.id}>
@@ -80,25 +83,73 @@ export function OnboardingShell({
               if (helpHref === "#") e.preventDefault();
             }}
           >
-            Precisa de ajuda?
+            Ajuda
           </a>
         </div>
 
-        <div className="onboard-workspace-body">{children}</div>
-
-        {skipLabel && onSkip && step !== "pronto" && step !== "conta" && (
-          <div className="onboard-workspace-skip">
-            <button
-              type="button"
-              disabled={skipDisabled}
-              onClick={onSkip}
-              className="onboard-skip-link"
-            >
-              {skipLabel}
-            </button>
-          </div>
-        )}
+        <main className="onboard-main">
+          <div className="onboard-content">{children}</div>
+          {skipLabel && onSkip && (
+            <div className="onboard-skip-wrap">
+              <button
+                type="button"
+                className="onboard-skip"
+                disabled={skipDisabled}
+                onClick={onSkip}
+              >
+                {skipLabel}
+              </button>
+            </div>
+          )}
+        </main>
       </div>
     </div>
+  );
+}
+
+function OnboardingShellFallback(props: Props) {
+  const allComplete = props.step === "pronto";
+  const brand = useHostProductBrand();
+  return (
+    <div className="onboard-split" data-brand={brand.id}>
+      <aside className="onboard-sidebar" aria-label="Progresso">
+        <div className="onboard-sidebar-inner">
+          {brand.wordmarkSrc ? (
+            <a
+              href={brand.homeHref}
+              className="onboard-brand-wordmark"
+              aria-label={`${brand.name}, início`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={brand.wordmarkSrc} alt={brand.name} />
+            </a>
+          ) : (
+            <BrandLogo href={brand.homeHref} size="md" showText light title={brand.name} />
+          )}
+          <h2 className="onboard-sidebar-title">
+            {props.sidebarTitle ?? "Poucos passos para transformar seu negócio"}
+          </h2>
+          <OnboardingStepper
+            steps={props.steps ?? ONBOARDING_STEPS}
+            current={props.step}
+            allComplete={allComplete}
+          />
+        </div>
+        <div className="onboard-sidebar-deco" aria-hidden />
+      </aside>
+      <div className="onboard-workspace">
+        <main className="onboard-main">
+          <div className="onboard-content">{props.children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function OnboardingShell(props: Props) {
+  return (
+    <Suspense fallback={<OnboardingShellFallback {...props} />}>
+      <OnboardingShellContent {...props} useQueryBrand />
+    </Suspense>
   );
 }

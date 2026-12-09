@@ -4,13 +4,13 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { DESCRIPTION_MAX } from "@/lib/branding";
 import {
+  createTrialSubscription,
   isPlatformBillingEnabled,
-  platformMercadoPagoConfigured,
 } from "@/lib/billing/platform";
 import {
+  PLATFORM_PLAN_SLUGS,
   isPlatformPlanSlug,
 } from "@/lib/billing/plans-catalog";
-import { platformMpPublicKey } from "@/lib/billing/mercadopago-platform";
 import { ensurePlatformCheckoutPlans } from "@/lib/billing/ensure-plans";
 import { provisionOrganization } from "@/lib/onboarding";
 import { applyOnboardingSetup } from "@/lib/onboarding/apply-setup";
@@ -28,7 +28,11 @@ const schema = z.object({
   email: z.string().email(),
   phone: z.string().trim().min(8).max(20),
   password: z.string().min(6).max(100),
-  planSlug: z.string().refine(isPlatformPlanSlug, "Plano inválido"),
+  planSlug: z
+    .string()
+    .refine(isPlatformPlanSlug, "Plano inválido")
+    .optional()
+    .default(PLATFORM_PLAN_SLUGS.semester),
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(DESCRIPTION_MAX).optional().default(""),
   logoUrl: z
@@ -208,7 +212,6 @@ export async function POST(req: Request) {
     );
 
     const billingEnabled = await isPlatformBillingEnabled();
-    const mpReady = await platformMercadoPagoConfigured();
 
     // Billing desligado: libera acesso sem cobrar (só para dev local).
     if (!billingEnabled) {
@@ -252,33 +255,12 @@ export async function POST(req: Request) {
       });
     }
 
-    if (!mpReady) {
-      return NextResponse.json(
-        {
-          error:
-            "Pagamento obrigatório, mas o Mercado Pago da plataforma não está configurado. Conecte em Admin → Configuração.",
-        },
-        { status: 503 },
-      );
-    }
+    // Billing ligado: inicia teste gratuito (defaultTrialDays = 7) e entra direto no painel.
+    const trialSub = await createTrialSubscription(orgId);
 
-    await prisma.subscription.upsert({
-      where: { organizationId: orgId },
-      update: {
-        planId: plan.id,
-        status: "PAST_DUE",
-        trialEndsAt: null,
-      },
-      create: {
-        organizationId: orgId,
-        planId: plan.id,
-        status: "PAST_DUE",
-      },
-    });
-    await prisma.organization.update({
-      where: { id: orgId },
-      data: { subscriptionStatus: "PAST_DUE" },
-    });
+    await inviteOnboardingProfessionals(orgId).catch((err) =>
+      console.error("[onboarding/checkout] invite", err),
+    );
 
     return NextResponse.json({
       ok: true,
@@ -286,14 +268,9 @@ export async function POST(req: Request) {
       organizationSlug: setup.organizationSlug,
       bookingPageSlug: setup.bookingPageSlug,
       billingSkipped: false,
-      redirectTo: "/onboarding/pagamento",
-      publicKey: await platformMpPublicKey(),
-      plan: {
-        name: plan.name,
-        slug: plan.slug,
-        priceCents: plan.priceCents,
-        interval: plan.interval,
-      },
+      trial: true,
+      trialEndsAt: trialSub.trialEndsAt,
+      redirectTo: "/app",
     });
   } catch (e) {
     if (e instanceof z.ZodError) {

@@ -464,13 +464,8 @@ function OnboardingWizard() {
       return;
     }
     clearDraft();
+    clearVerticalCookie();
     await update();
-    const sub = await fetch("/api/billing/subscribe", { method: "POST" });
-    const subData = await sub.json().catch(() => ({}));
-    if (sub.ok && subData.initPoint) {
-      window.location.assign(subData.initPoint);
-      return;
-    }
     window.location.assign("/app");
   }
 
@@ -538,12 +533,7 @@ function OnboardingWizard() {
       clearDraft();
       clearVerticalCookie();
 
-      if (data.billingSkipped) {
-        window.location.assign(data.redirectTo || "/app");
-        return;
-      }
-
-      window.location.assign(data.redirectTo || "/onboarding/pagamento");
+      window.location.assign(data.redirectTo || "/app");
     } catch {
       setSaving(false);
       setError("Erro de rede ao criar a conta");
@@ -560,9 +550,9 @@ function OnboardingWizard() {
 
   const showBack = step !== stepOrder[0] && step !== "pronto";
   const primaryLabel = saving
-    ? "Processando…"
+    ? "Criando sua conta…"
     : step === "conta"
-      ? "Ir para o pagamento"
+      ? "Começar meus 7 dias grátis"
       : step === "servicos"
         ? "Salvar"
         : "Continuar";

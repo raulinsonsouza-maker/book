@@ -5839,23 +5839,29 @@ html[data-product-brand="temark"] .checkout-shell .btn-primary:hover {
 
 /* Temark product skin — same onboarding flow, Temark identity */
 .onboard-split[data-brand="temark"] {
-  --lp-ink: #10161c;
-  --lp-mist: #faf7f1;
+  --lp-ink: #101820;
+  --lp-mist: #fbf9f5;
   --lp-steel: #64686c;
   --lp-accent: #e9a900;
   --lp-accent-soft: #ffe7b2;
   --lp-lime: #ffbf19;
-  --foreground: #10161c;
-  --border: rgba(16, 22, 28, 0.1);
-  --muted: #64686c;
-  --muted-bg: rgba(16, 22, 28, 0.05);
+  --foreground: #101820;
+  --border: #eeece8;
+  --muted: #75808f;
+  --muted-bg: #f5f2ed;
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.onboard-split[data-brand="temark"] .onboard-title,
+.onboard-split[data-brand="temark"] .onboard-sidebar-title {
+  font-family: var(--font-outfit), var(--font-dm-sans), sans-serif;
 }
 
 .onboard-split[data-brand="temark"] .onboard-sidebar {
   background:
     radial-gradient(600px 320px at 10% 100%, rgba(255, 191, 25, 0.16), transparent 55%),
     radial-gradient(500px 280px at 90% 0%, rgba(233, 169, 0, 0.22), transparent 50%),
-    linear-gradient(165deg, #10161c 0%, #1a222b 55%, #0d1217 100%);
+    linear-gradient(165deg, #101820 0%, #1a2430 55%, #0c1218 100%);
 }
 
 .onboard-split[data-brand="temark"] .onboard-sidebar-deco {
@@ -5865,12 +5871,17 @@ html[data-product-brand="temark"] .checkout-shell .btn-primary:hover {
 }
 
 .onboard-split[data-brand="temark"] .onboard-workspace {
-  background: #faf7f1;
+  background: #fbf9f5;
 }
 
 .onboard-split[data-brand="temark"] .onboard-stepper-item.is-done .onboard-stepper-marker {
   background: #ffbf19;
-  color: #10161c;
+  color: #101820;
+}
+
+.onboard-split[data-brand="temark"] .onboard-stepper-item.is-active .onboard-stepper-marker {
+  border-color: #ffbf19;
+  color: #ffbf19;
 }
 
 .onboard-split[data-brand="temark"] .onboard-stepper-item.is-done .onboard-stepper-label {
@@ -5885,14 +5896,34 @@ html[data-product-brand="temark"] .checkout-shell .btn-primary:hover {
   background: rgba(255, 191, 25, 0.55);
 }
 
+.onboard-split[data-brand="temark"] .onboard-panel .btn-primary {
+  background: #ffbf19;
+  color: #101820;
+  border-radius: 28px;
+  font-weight: 600;
+}
+
 .onboard-split[data-brand="temark"] .onboard-panel .btn-primary:hover {
-  background: #26313a;
+  background: #ffd15c;
+  color: #101820;
+}
+
+.onboard-split[data-brand="temark"] .onboard-card-option.is-active,
+.onboard-split[data-brand="temark"] .onboard-plan-card.is-active {
+  border-color: #ffbf19;
+  background: rgba(255, 191, 25, 0.12);
+  box-shadow: 0 0 0 2px rgba(255, 191, 25, 0.35);
+}
+
+.onboard-split[data-brand="temark"] .onboard-plan-badge {
+  background: #ffbf19;
+  color: #101820;
 }
 
 .onboard-split[data-brand="temark"] .onboard-panel input:focus,
 .onboard-split[data-brand="temark"] .onboard-panel select:focus,
 .onboard-split[data-brand="temark"] .onboard-panel textarea:focus {
-  border-color: rgba(233, 169, 0, 0.55);
+  border-color: #ffbf19;
   box-shadow: 0 0 0 3px rgba(255, 191, 25, 0.28);
 }
 
