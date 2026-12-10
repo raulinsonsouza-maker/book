@@ -41,7 +41,7 @@ function startUrl(category){
   return `/onboarding?${params}`;
 }
 function openStart(category){ window.location.assign(startUrl(category)); }
-$$('[data-start]').forEach(button=>button.addEventListener('click',()=>openStart()));
+$$('[data-start]').forEach(button=>button.addEventListener('click',()=>{if(window.fbq)fbq('track','Lead');openStart();}));
 $$('[data-business]').forEach(button=>button.addEventListener('click',()=>openStart(button.dataset.business)));
 $('#start-form')?.addEventListener('submit',event=>{
   event.preventDefault();
