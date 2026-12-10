@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SignOutButton } from "@/components/admin/SignOutButton";
 import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
+import type { ProductBrand } from "@/lib/product-brand";
 
 const NAV = [
   { href: "/admin", label: "Painel", match: (p: string) => p === "/admin" },
@@ -68,25 +70,52 @@ function titleFor(path: string) {
 
 export function AdminShell({
   userName,
+  productBrand,
   children,
 }: {
   userName?: string | null;
+  productBrand?: ProductBrand | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const isTemark = productBrand?.id === "temark";
+
+  const brandHeader = isTemark ? (
+    <Link
+      href="/admin"
+      className="temark-sidebar-brand sidebar-brand admin-topbar"
+      aria-label="Temark, painel admin"
+    >
+      <span className="temark-wordmark">
+        <Image
+          src={productBrand?.wordmarkSrc ?? "/temark-logo.png"}
+          alt={productBrand?.name ?? "Temark"}
+          width={140}
+          height={36}
+          className="temark-wordmark-img"
+          priority
+        />
+      </span>
+    </Link>
+  ) : (
+    <BrandLogo
+      href="/admin"
+      size="sm"
+      showText
+      title="Symbius"
+      subtitle="Admin"
+      className="sidebar-brand admin-topbar"
+    />
+  );
 
   return (
     <ConfirmProvider>
-      <div className="admin-shell flex min-h-screen">
+      <div
+        className="admin-shell flex min-h-screen"
+        data-brand={isTemark ? "temark" : "book"}
+      >
         <aside className="admin-sidebar hidden w-[15.5rem] shrink-0 border-r border-border bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
-          <BrandLogo
-            href="/admin"
-            size="sm"
-            showText
-            title="Symbius"
-            subtitle="Admin"
-            className="sidebar-brand admin-topbar"
-          />
+          {brandHeader}
           <nav className="flex-1 space-y-0.5 px-3 py-4">
             {NAV.map((item) => {
               const active = item.match(pathname);

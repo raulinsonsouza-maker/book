@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { AdminShell } from "@/components/platform/AdminShell";
+import { getRequestProductBrand } from "@/lib/app-origin-server";
 
 export default async function AdminLayout({
   children,
@@ -12,7 +13,11 @@ export default async function AdminLayout({
   if (session.user.mustChangePassword) redirect("/primeiro-acesso");
   if (!session.user.isPlatformAdmin) redirect("/auth/redirect");
 
+  const brand = await getRequestProductBrand();
+
   return (
-    <AdminShell userName={session.user.name}>{children}</AdminShell>
+    <AdminShell userName={session.user.name} productBrand={brand}>
+      {children}
+    </AdminShell>
   );
 }

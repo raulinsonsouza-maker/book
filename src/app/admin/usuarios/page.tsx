@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useHostProductBrand } from "@/hooks/useProductBrand";
 
 type UserRow = {
   id: string;
@@ -16,6 +17,8 @@ type UserRow = {
 };
 
 export default function AdminUsuariosPage() {
+  const brand = useHostProductBrand();
+  const adminLabel = brand.id === "temark" ? "Admin Temark" : "Admin Symbius";
   const [rows, setRows] = useState<UserRow[]>([]);
   const [msg, setMsg] = useState("");
 
@@ -74,7 +77,7 @@ export default function AdminUsuariosPage() {
                         .join(", ")}
                 </td>
                 <td className="px-4 py-3">
-                  {u.isPlatformAdmin ? "Admin Symbius" : u.memberships[0]?.role ?? "—"}
+                  {u.isPlatformAdmin ? adminLabel : u.memberships[0]?.role ?? "—"}
                 </td>
                 <td className="px-4 py-3">
                   {u.disabledAt ? (

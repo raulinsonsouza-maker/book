@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { MercadoPagoIcon } from "@/components/icons/MercadoPagoIcon";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useHostProductBrand } from "@/hooks/useProductBrand";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
 type Config = {
@@ -48,6 +49,8 @@ const POPUP_FEATURES =
   "popup=yes,width=520,height=720,left=100,top=100,scrollbars=yes,resizable=yes";
 
 export default function AdminConfigPage() {
+  const brand = useHostProductBrand();
+  const brandName = brand.id === "temark" ? "Temark" : "Book Symbius";
   const { confirm } = useConfirm();
   const [cfg, setCfg] = useState<Config | null>(null);
   const [mp, setMp] = useState<MpStatus | null>(null);
@@ -191,7 +194,7 @@ export default function AdminConfigPage() {
     const ok = await confirm({
       title: "Desconectar Mercado Pago?",
       description:
-        "A cobrança de assinaturas do Book Symbius para até reconectar a conta.",
+        `A cobrança de assinaturas do ${brandName} para até reconectar a conta.`,
       confirmLabel: "Desconectar",
       cancelLabel: "Manter conectado",
       tone: "danger",
@@ -287,7 +290,7 @@ export default function AdminConfigPage() {
           <h2 className="text-lg font-semibold">Mercado Pago</h2>
         </div>
         <p className="text-sm text-muted">
-          Conta que recebe as assinaturas do Book Symbius. O mesmo app OAuth
+          Conta que recebe as assinaturas do {brandName}. O mesmo app OAuth
           também permite que os salões conectem o próprio Mercado Pago.
         </p>
 
