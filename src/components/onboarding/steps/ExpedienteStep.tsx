@@ -217,7 +217,7 @@ export function ExpedienteStep({ hours, onChange }: Props) {
           aria-modal="true"
           aria-label={`Horário de ${editingLabel}`}
         >
-          <div className="w-full max-w-[460px] rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-[460px] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -238,8 +238,8 @@ export function ExpedienteStep({ hours, onChange }: Props) {
             </p>
 
             <div className="mt-6 space-y-4">
-              <div className="grid grid-cols-[110px_1fr_1fr] items-center gap-2.5">
-                <span className="text-sm text-[#101820]">
+              <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[110px_1fr_1fr] sm:gap-2.5">
+                <span className="col-span-2 text-sm font-medium text-[#101820] sm:col-span-1 sm:font-normal">
                   Horário de funcionamento
                 </span>
                 <select
@@ -269,9 +269,11 @@ export function ExpedienteStep({ hours, onChange }: Props) {
               {draftBreaks.map((brk, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-[110px_1fr_1fr_32px] items-center gap-2.5"
+                  className="grid grid-cols-[1fr_1fr_36px] items-center gap-2 sm:grid-cols-[110px_1fr_1fr_32px] sm:gap-2.5"
                 >
-                  <span className="text-sm text-[#101820]">Intervalo</span>
+                  <span className="col-span-3 text-sm font-medium text-[#101820] sm:col-span-1 sm:font-normal">
+                    Intervalo
+                  </span>
                   <select
                     value={brk.startTime}
                     onChange={(e) =>

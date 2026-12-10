@@ -119,6 +119,12 @@ export function WeekCalendar({
   const prefillCustomerId = searchParams.get("customerId");
 
   const [view, setView] = useState<AgendaView>("week");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 640) {
+      setView("day");
+    }
+  }, []);
   const [cursor, setCursor] = useState(() => startOfDay(new Date()));
   const [pageId, setPageId] = useState(initialPageId);
   const [serviceId, setServiceId] = useState(initialServiceId);

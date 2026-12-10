@@ -7220,8 +7220,8 @@ html[data-product-brand="temark"] .checkout-shell .btn-primary:hover {
 
   .tm-integration-banner {
     max-width: none;
-    margin-top: 27px;
-    margin-left: 45px;
+    margin-top: 16px;
+    margin-left: 0;
   }
 
   .tm-stat-grid {
@@ -9866,5 +9866,102 @@ html[data-product-brand="temark"] .checkout-shell .btn-primary:hover {
 .onboard-cta-yellow:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* ── Revisão completa Mobile (Desktop >= 1024px intacto) ── */
+@media (max-width: 1023px) {
+  .admin-shell {
+    overflow-x: clip;
+  }
+
+  .admin-shell[data-brand="temark"] .temark-mobile-bar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 60px;
+    margin-bottom: 0;
+    background: var(--cream, #faf7f1);
+  }
+
+  .admin-shell[data-brand="temark"] .temark-topbar {
+    min-height: auto;
+    padding: 14px var(--tm-page-pad-x) 12px;
+  }
+
+  .admin-shell[data-brand="temark"] .temark-topbar h1 {
+    font-size: 1.45rem;
+  }
+
+  .admin-shell .admin-main {
+    padding-bottom: 5.5rem !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .agenda-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .agenda-toolbar-left,
+  .agenda-toolbar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .agenda-select {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .agenda-grid-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .agenda-grid-wrap:not(.is-day) .agenda-grid-head,
+  .agenda-grid-wrap:not(.is-day) .agenda-grid-body {
+    min-width: 640px;
+  }
+
+  .agenda-detail-modal {
+    width: calc(100vw - 1.5rem);
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .tm-welcome h1 {
+    font-size: 26px;
+    line-height: 1.15;
+  }
+
+  .tm-stat-number strong {
+    font-size: 30px;
+  }
+
+  .onboard-clean-input,
+  .input-field {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .onboard-card-shell {
+    padding: 0.85rem 0.65rem 2rem;
+  }
+
+  .onboard-card-header {
+    padding: 0.85rem 1rem;
+  }
+
+  .onboard-card-body {
+    padding: 1.35rem 1.1rem 1.65rem;
+  }
 }
 

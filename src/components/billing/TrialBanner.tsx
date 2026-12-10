@@ -43,7 +43,7 @@ export function TrialBanner({ isTemark }: { isTemark: boolean }) {
     <div
       className={
         isTemark
-          ? "flex flex-wrap items-center justify-between gap-2 border-b border-[#eeece8] bg-[#101820] px-5 py-2.5 text-xs text-white"
+          ? "flex flex-wrap items-center justify-between gap-2 border-b border-[#eeece8] bg-[#101820] px-4 py-2 text-[11px] leading-snug text-white sm:px-5 sm:py-2.5 sm:text-xs"
           : "flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-950 md:px-6 lg:px-8"
       }
       role="status"

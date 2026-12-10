@@ -146,7 +146,7 @@ export function ServicosStep({ services, onChange, onClearError }: Props) {
           aria-modal="true"
           aria-label="Detalhes do serviço"
         >
-          <div className="w-full max-w-[460px] rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-[460px] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-center gap-3">
               <button
                 type="button"

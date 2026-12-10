@@ -609,11 +609,11 @@ export function FinanceiroView({ isProfessionalView = false }: Props) {
         </div>
 
         {filtersOpen && (
-          <div className="flex flex-wrap items-end gap-3 border-t border-border bg-muted-bg/40 px-4 py-3">
+          <div className="grid grid-cols-2 items-end gap-2.5 border-t border-border bg-muted-bg/40 px-4 py-3 sm:flex sm:flex-wrap sm:gap-3">
             <label className="block text-sm">
               <span className="mb-1 block text-xs text-muted">Status</span>
               <select
-                className="input-field !w-auto min-w-[8.5rem]"
+                className="input-field w-full sm:!w-auto sm:min-w-[8.5rem]"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
@@ -626,7 +626,7 @@ export function FinanceiroView({ isProfessionalView = false }: Props) {
             <label className="block text-sm">
               <span className="mb-1 block text-xs text-muted">Método</span>
               <select
-                className="input-field !w-auto min-w-[7.5rem]"
+                className="input-field w-full sm:!w-auto sm:min-w-[7.5rem]"
                 value={method}
                 onChange={(e) => setMethod(e.target.value)}
               >
@@ -640,7 +640,7 @@ export function FinanceiroView({ isProfessionalView = false }: Props) {
                 <label className="block text-sm">
                   <span className="mb-1 block text-xs text-muted">Tipo</span>
                   <select
-                    className="input-field !w-auto min-w-[9rem]"
+                    className="input-field w-full sm:!w-auto sm:min-w-[9rem]"
                     value={type}
                     onChange={(e) => setType(e.target.value)}
                   >
@@ -652,7 +652,7 @@ export function FinanceiroView({ isProfessionalView = false }: Props) {
                 <label className="block text-sm">
                   <span className="mb-1 block text-xs text-muted">Agenda</span>
                   <select
-                    className="input-field !w-auto min-w-[10rem]"
+                    className="input-field w-full sm:!w-auto sm:min-w-[10rem]"
                     value={pageId}
                     onChange={(e) => setPageId(e.target.value)}
                   >
