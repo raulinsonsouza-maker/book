@@ -40,6 +40,10 @@ import {
 } from "@/lib/product-brand";
 import { centsToBRLMask, parseBRLMaskToCents } from "@/lib/utils";
 import { toE164 } from "@/lib/whatsapp/phone";
+import {
+  getMetaAttribution,
+  trackMetaBrowserEvent,
+} from "@/components/MetaPixel";
 
 function servicesFromVertical(slug: VerticalSlug | null): ServiceDraft[] {
   const v = getVertical(slug);
@@ -459,6 +463,12 @@ function OnboardingWizard() {
           priceCents: parseBRLMaskToCents(s.priceMask),
         }));
 
+      const metaEventId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `trial_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const { fbp: metaFbp, fbc: metaFbc } = getMetaAttribution();
+
       const res = await fetch("/api/onboarding/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -486,6 +496,11 @@ function OnboardingWizard() {
           workplaceModes,
           clientVolume,
           referralCode: referralCode.trim(),
+          metaEventId,
+          metaFbp,
+          metaFbc,
+          eventSourceUrl:
+            typeof window !== "undefined" ? window.location.href : undefined,
         }),
       });
       const data = await res.json();
@@ -493,6 +508,17 @@ function OnboardingWizard() {
         setError(data.error || "Não foi possível concluir seu cadastro.");
         return;
       }
+
+      trackMetaBrowserEvent(
+        "CompleteRegistration",
+        { content_name: "Trial 7 dias Temark" },
+        metaEventId,
+      );
+      trackMetaBrowserEvent(
+        "StartTrial",
+        { value: 0, currency: "BRL", content_name: "Trial 7 dias Temark" },
+        `${metaEventId}_trial`,
+      );
 
       clearDraft();
       await signIn("credentials", {

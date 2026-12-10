@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { setOrgSubscriptionStatus } from "@/lib/billing/platform";
 import { inviteOnboardingProfessionals } from "@/lib/onboarding/invite-professionals";
+import { sendSubscriptionPurchaseCapi } from "@/lib/meta/capi";
 
 /** Libera acesso após pagamento aprovado (Pix/cartão transparente). */
 export async function activateOrganizationSubscription(
@@ -62,6 +63,12 @@ export async function activateOrganizationSubscription(
     await inviteOnboardingProfessionals(organizationId).catch((err) =>
       console.error("[activate-subscription] invite", err),
     );
+    await sendSubscriptionPurchaseCapi({
+      organizationId,
+      subscriptionId: sub.id,
+      amountCents: opts?.amountCents ?? sub.plan?.priceCents ?? 0,
+      planName: sub.plan?.name,
+    }).catch((err) => console.error("[activate-subscription] meta capi", err));
   }
 
   return { ok: true as const, alreadyActive };

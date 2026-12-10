@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { setOrgSubscriptionStatus } from "@/lib/billing/platform";
 import { activateOrganizationSubscription } from "@/lib/billing/activate-subscription";
 import { inviteOnboardingProfessionals } from "@/lib/onboarding/invite-professionals";
+import { sendSubscriptionPurchaseCapi } from "@/lib/meta/capi";
 
 type MpWebhookBody = {
   type?: string;
@@ -54,6 +55,12 @@ async function activateFromPreapproval(preapprovalId: string) {
     await inviteOnboardingProfessionals(sub.organizationId).catch((err) =>
       console.error("[mp-platform-webhook] invite preapproval", err),
     );
+    await sendSubscriptionPurchaseCapi({
+      organizationId: sub.organizationId,
+      subscriptionId: sub.id,
+      amountCents: plan?.priceCents ?? 0,
+      planName: plan?.name,
+    }).catch((err) => console.error("[mp-platform-webhook] meta capi", err));
   }
 
   return true;

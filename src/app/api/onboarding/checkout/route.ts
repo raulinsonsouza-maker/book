@@ -16,6 +16,7 @@ import { provisionOrganization } from "@/lib/onboarding";
 import { applyOnboardingSetup } from "@/lib/onboarding/apply-setup";
 import { inviteOnboardingProfessionals } from "@/lib/onboarding/invite-professionals";
 import { toE164 } from "@/lib/whatsapp/phone";
+import { getClientIpFromHeaders, sendMetaCapiEvent } from "@/lib/meta/capi";
 
 const serviceSchema = z.object({
   title: z.string().trim().min(2).max(80),
@@ -74,6 +75,10 @@ const schema = z.object({
     .nullable()
     .optional(),
   referralCode: z.string().trim().max(60).optional(),
+  metaEventId: z.string().trim().max(120).optional(),
+  metaFbp: z.string().trim().max(240).nullable().optional(),
+  metaFbc: z.string().trim().max(240).nullable().optional(),
+  eventSourceUrl: z.string().trim().max(500).optional(),
 });
 
 function resolveDescription(
@@ -288,6 +293,45 @@ export async function POST(req: Request) {
     await inviteOnboardingProfessionals(orgId).catch((err) =>
       console.error("[onboarding/checkout] invite", err),
     );
+
+    const baseEventId = body.metaEventId || `trial_${orgId}`;
+    const clientIp = getClientIpFromHeaders(req.headers);
+    const clientUserAgent = req.headers.get("user-agent");
+    const sourceUrl =
+      body.eventSourceUrl || "https://app.temark.com.br/onboarding";
+
+    await Promise.allSettled([
+      sendMetaCapiEvent({
+        eventName: "CompleteRegistration",
+        eventId: baseEventId,
+        eventSourceUrl: sourceUrl,
+        email,
+        phone,
+        fullName: body.accountName,
+        clientIp,
+        clientUserAgent,
+        fbp: body.metaFbp,
+        fbc: body.metaFbc,
+        externalId: orgId,
+        contentName: "Trial 7 dias Temark",
+      }),
+      sendMetaCapiEvent({
+        eventName: "StartTrial",
+        eventId: `${baseEventId}_trial`,
+        eventSourceUrl: sourceUrl,
+        email,
+        phone,
+        fullName: body.accountName,
+        clientIp,
+        clientUserAgent,
+        fbp: body.metaFbp,
+        fbc: body.metaFbc,
+        externalId: orgId,
+        value: 0,
+        currency: "BRL",
+        contentName: "Trial 7 dias Temark",
+      }),
+    ]);
 
     return NextResponse.json({
       ok: true,

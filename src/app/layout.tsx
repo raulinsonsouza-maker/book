@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces, Geist, Instrument_Serif, Outfit } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { MetaPixel } from "@/components/MetaPixel";
 import { getRequestProductBrand } from "@/lib/app-origin-server";
 import "./globals.css";
 
@@ -68,6 +69,7 @@ export default async function RootLayout({
       className={`${geist.variable} ${outfit.variable} ${dmSans.variable} ${fraunces.variable} ${instrument.variable} h-full`}
     >
       <body className="min-h-full antialiased font-sans">
+        <MetaPixel enabled={brand.id === "temark"} />
         <Providers productBrandId={brand.id}>{children}</Providers>
       </body>
     </html>
